@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Meeting Transcription Assistant</title>
+</head>
+<body>
+
+    <h1>Meeting Transcription Assistant</h1>
+    <p>Welcome to the Meeting Transcription Assistant</p>
+
+    <button>Start Meeting</button>
+
+</body>
+</html>

@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Real-Time Chat App</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    }
+
+    body {
+      background-color: #f0f2f5;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+    }
+
+    /* Screen Management */
+    .screen {
+      display: none;
+      width: 100%;
+      max-width: 450px;
+      background: #ffffff;
+      border-radius: 12px;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+      overflow: hidden;
+    }
+
+    .screen.active {
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Login Screen */
+    #login-screen {
+      padding: 30px 25px;
+    }
+
+    #login-screen h2 {
+      margin-bottom: 20px;
+      color: #333;
+      text-align: center;
+    }
+
+    .input-group {
+      margin-bottom: 15px;
+    }
+
+    .input-group label {
+      display: block;
+      margin-bottom: 5px;
+      font-size: 14px;
+      color: #666;
+    }
+
+    .input-group input {
+      width: 100%;
+      padding: 12px;
+      border: 1px solid #ccc;
+      border-radius: 6px;
+      font-size: 14px;
+    }
+
+    button {
+      width: 100%;
+      padding: 12px;
+      background-color: #0084ff;
+      color: white;
+      border: none;
+      border-radius: 6px;
+      font-size: 16px;
+      cursor: pointer;
+      font-weight: bold;
+    }
+
+    button:hover {
+      background-color: #006bce;
+    }
+
+    /* Chat Screen */
+    #chat-screen {
+      height: 600px;
+    }
+
+    .chat-header {
+      background-color: #0084ff;
+      color: white;
+      padding: 15px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .chat-header h3 {
+      font-size: 18px;
+    }
+
+    .chat-header span {
+      font-size: 12px;
+      background: rgba(255, 255, 255, 0.2);
+      padding: 4px 8px;
+      border-radius: 12px;
+    }
+
+    .chat-messages {
+      flex: 1;
+      padding: 15px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      background-color: #f9f9f9;
+    }
+
+    .message {
+      max-width: 75%;
+      padding: 10px 14px;
+      border-radius: 16px;
+      font-size: 14px;
+      line-height: 1.4;
+      word-wrap: break-word;
+    }
+
+    .message .sender {
+      font-size: 10px;
+      font-weight: bold;
+      margin-bottom: 3px;
+      opacity: 0.7;
+      display: block;
+    }
+
+    /* Sent vs Received Styles */
+    .message.sent {
+      align-self: flex-end;
+      background-color: #0084ff;
+      color: white;
+      border-bottom-right-radius: 2px;
+    }
+
+    .message.received {
+      align-self: flex-start;
+      background-color: #e4e6eb;
+      color: #050505;
+      border-bottom-left-radius: 2px;
+    }
+
+    .chat-input-area {
+      display: flex;
+      padding: 12px;
+      border-top: 1px solid #eee;
+      background: #fff;
+    }
+
+    .chat-input-area input {
+      flex: 1;
+      padding: 10px;
+      border: 1px solid #ccc;
+      border-radius: 20px;
+      outline: none;
+      margin-right: 8px;
+    }
+
+    .chat-input-area button {
+      width: auto;
+      padding: 10px 18px;
+      border-radius: 20px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Login / Join Screen -->
+  <div id="login-screen" class="screen active">
+    <h2>Join Chat</h2>
+    <div class="input-group">
+      <label for="username">Your Name</label>
+      <input type="text" id="username" placeholder="Enter your name" required />
+    </div>
+    <div class="input-group">
+      <label for="room-id">Chat Room ID</label>
+      <input type="text" id="room-id" placeholder="e.g. room123" required />
+    </div>
+    <button id="join-btn">Start Chatting</button>
+  </div>
+
+  <!-- Chat Interface Screen -->
+  <div id="chat-screen" class="screen">
+    <div class="chat-header">
+      <h3 id="room-display">Room</h3>
+      <span id="user-display">User</span>
+    </div>
+    <div id="chat-messages" class="chat-messages"></div>
+    <form id="chat-form" class="chat-input-area">
+      <input type="text" id="message-input" placeholder="Type a message..." autocomplete="off" required />
+      <button type="submit">Send</button>
+    </form>
+  </div>
+
+  <!-- Firebase JavaScript SDK (Modular v9+) -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+    import { getDatabase, ref, push, onChildAdded } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
+
+    // 1. YOUR FIREBASE CONFIGURATION
+    // Replace these values with your Firebase Project Settings
+    const firebaseConfig = {
+  apiKey: "AIzaSyDIwydJ1h1lPF-p29b5pKTW78EYxcrNYno",
+  authDomain: "gaming-zone-c6b05.firebaseapp.com",
+  databaseURL: "https://gaming-zone-c6b05-default-rtdb.firebaseio.com",
+  projectId: "gaming-zone-c6b05",
+  storageBucket: "gaming-zone-c6b05.firebasestorage.app",
+  messagingSenderId: "43034804220",
+  appId: "1:43034804220:web:bb76d14956a3764e31bc79"
+};
+
+    // 2. Initialize Firebase
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+
+    // State variables
+    let currentUser = "";
+    let currentRoom = "";
+
+    // DOM Elements
+    const loginScreen = document.getElementById("login-screen");
+    const chatScreen = document.getElementById("chat-screen");
+    const usernameInput = document.getElementById("username");
+    const roomIdInput = document.getElementById("room-id");
+    const joinBtn = document.getElementById("join-btn");
+
+    const roomDisplay = document.getElementById("room-display");
+    const userDisplay = document.getElementById("user-display");
+    const chatMessages = document.getElementById("chat-messages");
+    const chatForm = document.getElementById("chat-form");
+    const messageInput = document.getElementById("message-input");
+
+    // 3. Join Chat Room
+    joinBtn.addEventListener("click", () => {
+      const username = usernameInput.value.trim();
+      const roomId = roomIdInput.value.trim();
+
+      if (!username || !roomId) {
+        alert("Please enter both a username and a Room ID.");
+        return;
+      }
+
+      currentUser = username;
+      currentRoom = roomId;
+
+      // Update UI Header
+      roomDisplay.textContent = `Room: ${currentRoom}`;
+      userDisplay.textContent = currentUser;
+
+      // Switch Screens
+      loginScreen.classList.remove("active");
+      chatScreen.classList.add("active");
+
+      // Start listening for messages in this room
+      listenForMessages();
+    });
+
+    // 4. Send Message to Realtime Database
+    chatForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const messageText = messageInput.value.trim();
+
+      if (messageText !== "") {
+        const messagesRef = ref(db, `rooms/${currentRoom}/messages`);
+        push(messagesRef, {
+          sender: currentUser,
+          text: messageText,
+          timestamp: Date.now()
+        });
+
+        messageInput.value = "";
+      }
+    });
+
+    // 5. Listen for Realtime Messages
+    function listenForMessages() {
+      const messagesRef = ref(db, `rooms/${currentRoom}/messages`);
+
+      onChildAdded(messagesRef, (snapshot) => {
+        const data = snapshot.val();
+        renderMessage(data);
+      });
+    }
+
+    // 6. Render Message in UI
+    function renderMessage(data) {
+      const messageDiv = document.createElement("div");
+      messageDiv.classList.add("message");
+
+      // Check if message was sent by current user or someone else
+      if (data.sender === currentUser) {
+        messageDiv.classList.add("sent");
+      } else {
+        messageDiv.classList.add("received");
+      }
+
+      const senderSpan = document.createElement("span");
+      senderSpan.classList.add("sender");
+      senderSpan.textContent = data.sender;
+
+      const textNode = document.createTextNode(data.text);
+
+      messageDiv.appendChild(senderSpan);
+      messageDiv.appendChild(textNode);
+
+      chatMessages.appendChild(messageDiv);
+
+      // Auto scroll to bottom
+      chatMessages.scrollTop = chatMessages.scrollHeight;
+    }
+  </script>
+</body>
+</html>

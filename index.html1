@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="en" class="dark scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>APEX RACING HUB | Ultimate Motorsport Destination</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            red: '#E10600',
+                            darkRed: '#B00400',
+                            carbon: '#101014',
+                            card: '#18181C',
+                            border: '#2A2A30',
+                            cyan: '#00F0FF'
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace']
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        .carbon-pattern {
+            background-color: #101014;
+            background-image: 
+                radial-gradient(rgba(225, 6, 0, 0.15) 1px, transparent 0),
+                linear-gradient(to right, rgba(255, 255, 255, 0.02) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(255, 255, 255, 0.02) 1px, transparent 1px);
+            background-size: 24px 24px, 40px 40px, 40px 40px;
+        }
+        .glow-red {
+            box-shadow: 0 0 25px rgba(225, 6, 0, 0.4);
+        }
+    </style>
+</head>
+<body class="bg-brand-carbon text-gray-100 font-sans antialiased carbon-pattern min-h-screen flex flex-col">
+
+    <!-- HEADER / NAVIGATION -->
+    <header class="sticky top-0 z-50 bg-brand-carbon/90 backdrop-blur-md border-b border-brand-border">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-20">
+                <!-- Logo -->
+                <a href="#" class="flex items-center gap-3 group">
+                    <div class="w-10 h-10 bg-brand-red rounded-lg flex items-center justify-center transform -skew-x-12 group-hover:scale-105 transition-transform">
+                        <i class="fa-solid fa-flag-checkered text-xl text-white transform skew-x-12"></i>
+                    </div>
+                    <span class="text-2xl font-black tracking-wider uppercase bg-gradient-to-r from-white via-gray-200 to-brand-red bg-clip-text text-transparent">
+                        Apex<span class="text-brand-red">Racing</span>
+                    </span>
+                </a>
+
+                <!-- Navigation Links -->
+                <nav class="hidden md:flex items-center gap-8 text-sm font-semibold tracking-wide uppercase">
+                    <a href="#hero" class="text-brand-red transition-colors">Home</a>
+                    <a href="#schedule" class="text-gray-300 hover:text-brand-red transition-colors">Schedule</a>
+                    <a href="#standings" class="text-gray-300 hover:text-brand-red transition-colors">Standings</a>
+                    <a href="#news" class="text-gray-300 hover:text-brand-red transition-colors">Latest News</a>
+                    <a href="#telemetry" class="text-gray-300 hover:text-brand-red transition-colors">Telemetry</a>
+                </nav>
+
+                <!-- CTA & Action Buttons -->
+                <div class="flex items-center gap-4">
+                    <a href="#schedule" class="hidden sm:inline-flex items-center gap-2 bg-brand-red hover:bg-brand-darkRed text-white px-5 py-2.5 rounded-md font-bold text-sm tracking-wider uppercase transition-all glow-red transform -skew-x-6">
+                        <span class="transform skew-x-6 flex items-center gap-2">
+                            <i class="fa-solid fa-circle-play animate-pulse text-xs"></i> Live Timing
+                        </span>
+                    </a>
+                    <button id="mobileMenuBtn" class="md:hidden text-gray-300 text-2xl focus:outline-none">
+                        <i class="fa-solid fa-bars"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Mobile Menu Dropdown -->
+        <div id="mobileMenu" class="hidden md:hidden bg-brand-card border-b border-brand-border px-4 pt-2 pb-6 space-y-3 uppercase font-semibold text-sm">
+            <a href="#hero" class="block text-brand-red py-2">Home</a>
+            <a href="#schedule" class="block text-gray-300 hover:text-brand-red py-2">Schedule</a>
+            <a href="#standings" class="block text-gray-300 hover:text-brand-red py-2">Standings</a>
+            <a href="#news" class="block text-gray-300 hover:text-brand-red py-2">Latest News</a>
+            <a href="#telemetry" class="block text-gray-300 hover:text-brand-red py-2">Telemetry</a>
+        </div>
+    </header>
+
+    <!-- HERO SECTION WITH LIVE RACE COUNTDOWN -->
+    <section id="hero" class="relative py-16 lg:py-24 overflow-hidden border-b border-brand-border">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+            <div class="grid lg:grid-cols-12 gap-12 items-center">
+                
+                <!-- Left Banner Text -->
+                <div class="lg:col-span-7 space-y-6">
+                    <div class="inline-flex items-center gap-2 bg-brand-red/10 border border-brand-red/30 px-3 py-1.5 rounded-full text-brand-red text-xs font-bold uppercase tracking-widest">
+                        <span class="w-2 h-2 rounded-full bg-brand-red animate-ping"></span>
+                        Next Grand Prix Event
+                    </div>
+                    
+                    <h1 class="text-4xl sm:text-6xl font-black uppercase tracking-tight leading-none">
+                        Push To The <span class="text-brand-red">Absolute Limit</span>
+                    </h1>
+                    
+                    <p class="text-gray-400 text-base sm:text-lg max-w-xl">
+                        Experience real-time telemetry, race schedules, driver standings, and high-octane motorsport insights straight from the paddock.
+                    </p>
+
+                    <!-- Race Timer Card -->
+                    <div class="bg-brand-card/80 border border-brand-border rounded-xl p-6 backdrop-blur space-y-4">
+                        <div class="flex justify-between items-center border-b border-brand-border/60 pb-3">
+                            <div>
+                                <span class="text-xs font-mono text-gray-400 uppercase tracking-widest">Round 14 • Zandvoort</span>
+                                <h3 class="text-lg font-bold text-white uppercase">Dutch Grand Prix</h3>
+                            </div>
+                            <span class="text-xs font-semibold bg-brand-red/20 text-brand-red border border-brand-red/40 px-2.5 py-1 rounded-md">
+                                August 21–23, 2026
+                            </span>
+                        </div>
+
+                        <!-- Countdown Grid -->
+                        <div class="grid grid-cols-4 gap-3 text-center">
+                            <div class="bg-black/40 border border-brand-border rounded-lg p-3">
+                                <span id="days" class="text-2xl sm:text-3xl font-black font-mono text-white">00</span>
+                                <span class="block text-[10px] uppercase font-bold text-gray-400 mt-1">Days</span>
+                            </div>
+                            <div class="bg-black/40 border border-brand-border rounded-lg p-3">
+                                <span id="hours" class="text-2xl sm:text-3xl font-black font-mono text-white">00</span>
+                                <span class="block text-[10px] uppercase font-bold text-gray-400 mt-1">Hours</span>
+                            </div>
+                            <div class="bg-black/40 border border-brand-border rounded-lg p-3">
+                                <span id="minutes" class="text-2xl sm:text-3xl font-black font-mono text-white">00</span>
+                                <span class="block text-[10px] uppercase font-bold text-gray-400 mt-1">Mins</span>
+                            </div>
+                            <div class="bg-black/40 border border-brand-border rounded-lg p-3">
+                                <span id="seconds" class="text-2xl sm:text-3xl font-black font-mono text-brand-red">00</span>
+                                <span class="block text-[10px] uppercase font-bold text-gray-400 mt-1">Secs</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right Hero Card / Visual Badge -->
+                <div class="lg:col-span-5 relative">
+                    <div class="bg-gradient-to-br from-brand-card to-black border border-brand-border rounded-2xl p-8 relative overflow-hidden group">
+                        <div class="absolute -right-10 -bottom-10 w-48 h-48 bg-brand-red/10 rounded-full blur-3xl pointer-events-none"></div>
+                        
+                        <div class="flex justify-between items-start mb-8">
+                            <span class="text-xs font-mono font-bold text-brand-cyan uppercase tracking-widest">Featured Machine</span>
+                            <i class="fa-solid fa-gauge-high text-brand-red text-2xl"></i>
+                        </div>
+
+                        <div class="text-center py-6">
+                            <i class="fa-solid fa-car-rear text-7xl text-brand-red transform group-hover:scale-110 transition-transform duration-500"></i>
+                            <h3 class="text-2xl font-black uppercase mt-6 tracking-wide">RB22 Hybrid Spec</h3>
+                            <p class="text-gray-400 text-xs font-mono mt-1">1,000 HP • 1.6L V6 Turbo • Active Aero</p>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-4 mt-6 pt-6 border-t border-brand-border/60 text-center text-xs font-mono">
+                            <div>
+                                <span class="text-gray-400 block">Top Speed</span>
+                                <span class="text-base font-bold text-white">355 km/h</span>
+                            </div>
+                            <div>
+                                <span class="text-gray-400 block">0-100 km/h</span>
+                                <span class="text-base font-bold text-white">2.4 secs</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </section>
+
+    <!-- MAIN CONTENT GRID -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 space-y-20 flex-grow">
+
+        <!-- SECTION 1: DRIVER STANDINGS LEADERBOARD -->
+        <section id="standings" class="space-y-6">
+            <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-brand-border pb-4">
+                <div>
+                    <span class="text-xs font-mono text-brand-red uppercase tracking-widest font-bold">World Championship</span>
+                    <h2 class="text-3xl font-black uppercase tracking-tight">Driver Standings</h2>
+                </div>
+                <!-- Filter Tabs -->
+                <div class="flex bg-brand-card p-1 rounded-lg border border-brand-border text-xs font-bold uppercase">
+                    <button onclick="switchTab('drivers')" id="tabDrivers" class="px-4 py-2 rounded-md bg-brand-red text-white transition-all">Drivers</button>
+                    <button onclick="switchTab('teams')" id="tabTeams" class="px-4 py-2 rounded-md text-gray-400 hover:text-white transition-all">Constructors</button>
+                </div>
+            </div>
+
+            <!-- Drivers Table -->
+            <div id="driversTable" class="bg-brand-card border border-brand-border rounded-xl overflow-hidden shadow-2xl">
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left text-sm">
+                        <thead class="bg-black/50 text-xs uppercase font-mono text-gray-400 border-b border-brand-border">
+                            <tr>
+                                <th class="py-4 px-6">Pos</th>
+                                <th class="py-4 px-6">Driver</th>
+                                <th class="py-4 px-6">Team</th>
+                                <th class="py-4 px-6">Wins</th>
+                                <th class="py-4 px-6 text-right">Points</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-brand-border font-mono">
+                            <tr class="hover:bg-white/5 transition-colors">
+                                <td class="py-4 px-6 font-bold text-brand-red">01</td>
+                                <td class="py-4 px-6 font-sans font-bold flex items-center gap-3">
+                                    <span class="w-1 h-5 bg-cyan-400 rounded-full"></span>
+                                    Andrea Kimi Antonelli
+                                </td>
+                                <td class="py-4 px-6 text-gray-400">Mercedes AMG</td>
+                                <td class="py-4 px-6">5</td>
+                                <td class="py-4 px-6 text-right font-bold text-brand-cyan">182</td>
+                            </tr>
+                            <tr class="hover:bg-white/5 transition-colors">
+                                <td class="py-4 px-6 font-bold text-gray-300">02</td>
+                                <td class="py-4 px-6 font-sans font-bold flex items-center gap-3">
+                                    <span class="w-1 h-5 bg-cyan-400 rounded-full"></span>
+                                    George Russell
+                                </td>
+                                <td class="py-4 px-6 text-gray-400">Mercedes AMG</td>
+                                <td class="py-4 px-6">2</td>
+                                <td class="py-4 px-6 text-right font-bold text-brand-cyan">165</td>
+                            </tr>
+                            <tr class="hover:bg-white/5 transition-colors">
+                                <td class="py-4 px-6 font-bold text-gray-300">03</td>
+                                <td class="py-4 px-6 font-sans font-bold flex items-center gap-3">
+                                    <span class="w-1 h-5 bg-red-600 rounded-full"></span>
+                                    Charles Leclerc
+                                </td>
+                                <td class="py-4 px-6 text-gray-400">Scuderia Ferrari</td>
+                                <td class="py-4 px-6">1</td>
+                                <td class="py-4 px-6 text-right font-bold text-brand-cyan">148</td>
+                            </tr>
+                            <tr class="hover:bg-white/5 transition-colors">
+                                <td class="py-4 px-6 font-bold text-gray-300">04</td>
+                                <td class="py-4 px-6 font-sans font-bold flex items-center gap-3">
+                                    <span class="w-1 h-5 bg-red-600 rounded-full"></span>
+                                    Lewis Hamilton
+                                </td>
+                                <td class="py-4 px-6 text-gray-400">Scuderia Ferrari</td>
+                                <td class="py-4 px-6">1</td>
+                                <td class="py-4 px-6 text-right font-bold text-brand-cyan">136</td>
+                            </tr>
+                            <tr class="hover:bg-white/5 transition-colors">
+                                <td class="py-4 px-6 font-bold text-gray-300">05</td>
+                                <td class="py-4 px-6 font-sans font-bold flex items-center gap-3">
+                                    <span class="w-1 h-5 bg-orange-500 rounded-full"></span>
+                                    Lando Norris
+                                </td>
+                                <td class="py-4 px-6 text-gray-400">McLaren F1</td>
+                                <td class="py-4 px-6">1</td>
+                                <td class="py-4 px-6 text-right font-bold text-brand-cyan">122</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Teams Table (Hidden by default) -->
+            <div id="teamsTable" class="hidden bg-brand-card border border-brand-border rounded-xl overflow-hidden shadow-2xl">
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left text-sm">
+                        <thead class="bg-black/50 text-xs uppercase font-mono text-gray-400 border-b border-brand-border">
+                            <tr>
+                                <th class="py-4 px-6">Pos</th>
+                                <th class="py-4 px-6">Team</th>
+                                <th class="py-4 px-6">Engine</th>
+                                <th class="py-4 px-6 text-right">Points</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-brand-border font-mono">
+                            <tr class="hover:bg-white/5 transition-colors">
+                                <td class="py-4 px-6 font-bold text-brand-red">01</td>
+                                <td class="py-4 px-6 font-sans font-bold">Mercedes AMG Petronas</td>
+                                <td class="py-4 px-6 text-gray-400">Mercedes</td>
+                                <td class="py-4 px-6 text-right font-bold text-brand-cyan">347</td>
+                            </tr>
+                            <tr class="hover:bg-white/5 transition-colors">
+                                <td class="py-4 px-6 font-bold text-gray-300">02</td>
+                                <td class="py-4 px-6 font-sans font-bold">Scuderia Ferrari HP</td>
+                                <td class="py-4 px-6 text-gray-400">Ferrari</td>
+                                <td class="py-4 px-6 text-right font-bold text-brand-cyan">284</td>
+                            </tr>
+                            <tr class="hover:bg-white/5 transition-colors">
+                                <td class="py-4 px-6 font-bold text-gray-300">03</td>
+                                <td class="py-4 px-6 font-sans font-bold">McLaren Formula 1</td>
+                                <td class="py-4 px-6 text-gray-400">Mercedes</td>
+                                <td class="py-4 px-6 text-right font-bold text-brand-cyan">232</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION 2: RACE CALENDAR GRID -->
+        <section id="schedule" class="space-y-6">
+            <div>
+                <span class="text-xs font-mono text-brand-red uppercase tracking-widest font-bold">2026 Season</span>
+                <h2 class="text-3xl font-black uppercase tracking-tight">Race Calendar</h2>
+            </div>
+
+            <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                <!-- Card 1 -->
+                <div class="bg-brand-card border border-brand-border rounded-xl p-6 hover:border-brand-red/60 transition-all group">
+                    <div class="flex justify-between items-start mb-4">
+                        <span class="text-xs font-mono font-bold text-gray-400">ROUND 14</span>
+                        <span class="text-xs font-bold uppercase bg-green-500/10 text-green-400 px-2.5 py-1 rounded">Upcoming</span>
+                    </div>
+                    <h3 class="text-xl font-bold uppercase group-hover:text-brand-red transition-colors">Dutch Grand Prix</h3>
+                    <p class="text-xs font-mono text-gray-400 mt-1"><i class="fa-solid fa-location-dot text-brand-red mr-1"></i> Circuit Zandvoort</p>
+                    <div class="mt-6 pt-4 border-t border-brand-border/60 flex justify-between items-center text-xs font-mono">
+                        <span class="text-gray-400">AUG 21–23</span>
+                        <span class="font-bold text-white">72 Laps</span>
+                    </div>
+                </div>
+
+                <!-- Card 2 -->
+                <div class="bg-brand-card border border-brand-border rounded-xl p-6 hover:border-brand-red/60 transition-all group">
+                    <div class="flex justify-between items-start mb-4">
+                        <span class="text-xs font-mono font-bold text-gray-400">ROUND 15</span>
+                        <span class="text-xs font-bold uppercase bg-brand-border text-gray-300 px-2.5 py-1 rounded">Scheduled</span>
+                    </div>
+                    <h3 class="text-xl font-bold uppercase group-hover:text-brand-red transition-colors">Italian Grand Prix</h3>
+                    <p class="text-xs font-mono text-gray-400 mt-1"><i class="fa-solid fa-location-dot text-brand-red mr-1"></i> Monza Circuit</p>
+                    <div class="mt-6 pt-4 border-t border-brand-border/60 flex justify-between items-center text-xs font-mono">
+                        <span class="text-gray-400">SEP 04–06</span>
+                        <span class="font-bold text-white">53 Laps</span>
+                    </div>
+                </div>
+
+                <!-- Card 3 -->
+                <div class="bg-brand-card border border-brand-border rounded-xl p-6 hover:border-brand-red/60 transition-all group">
+                    <div class="flex justify-between items-start mb-4">
+                        <span class="text-xs font-mono font-bold text-gray-400">ROUND 16</span>
+                        <span class="text-xs font-bold uppercase bg-brand-border text-gray-300 px-2.5 py-1 rounded">Scheduled</span>
+                    </div>
+                    <h3 class="text-xl font-bold uppercase group-hover:text-brand-red transition-colors">Spanish Grand Prix</h3>
+                    <p class="text-xs font-mono text-gray-400 mt-1"><i class="fa-solid fa-location-dot text-brand-red mr-1"></i> Madrid Circuit</p>
+                    <div class="mt-6 pt-4 border-t border-brand-border/60 flex justify-between items-center text-xs font-mono">
+                        <span class="text-gray-400">SEP 11–13</span>
+                        <span class="font-bold text-white">66 Laps</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION 3: LATEST NEWS -->
+        <section id="news" class="space-y-6">
+            <div>
+                <span class="text-xs font-mono text-brand-red uppercase tracking-widest font-bold">Paddock Insider</span>
+                <h2 class="text-3xl font-black uppercase tracking-tight">Latest Headlines</h2>
+            </div>
+
+            <div class="grid md:grid-cols-3 gap-6">
+                <!-- Article 1 -->
+                <article class="bg-brand-card border border-brand-border rounded-xl overflow-hidden group hover:border-brand-border/80 transition-all">
+                    <div class="h-48 bg-gray-800 flex items-center justify-center relative overflow-hidden">
+                        <i class="fa-solid fa-newspaper text-5xl text-gray-600 group-hover:scale-110 transition-transform duration-300"></i>
+                        <span class="absolute top-3 left-3 bg-brand-red text-white text-[10px] font-bold uppercase px-2 py-1 rounded">Technical</span>
+                    </div>
+                    <div class="p-6 space-y-3">
+                        <span class="text-xs font-mono text-gray-400">2 Hours Ago</span>
+                        <h3 class="text-lg font-bold uppercase leading-snug group-hover:text-brand-red transition-colors">
+                            New Active Aero Regulations Set For 2026 Grid Shuffle
+                        </h3>
+                        <p class="text-gray-400 text-xs leading-relaxed">
+                            Teams prepare radical rear wing adjustments as aerodynamic load rules take full effect for the summer leg.
+                        </p>
+                    </div>
+                </article>
+
+                <!-- Article 2 -->
+                <article class="bg-brand-card border border-brand-border rounded-xl overflow-hidden group hover:border-brand-border/80 transition-all">
+                    <div class="h-48 bg-gray-800 flex items-center justify-center relative overflow-hidden">
+                        <i class="fa-solid fa-stopwatch text-5xl text-gray-600 group-hover:scale-110 transition-transform duration-300"></i>
+                        <span class="absolute top-3 left-3 bg-brand-cyan text-black text-[10px] font-bold uppercase px-2 py-1 rounded">Analysis</span>
+                    </div>
+                    <div class="p-6 space-y-3">
+                        <span class="text-xs font-mono text-gray-400">5 Hours Ago</span>
+                        <h3 class="text-lg font-bold uppercase leading-snug group-hover:text-brand-red transition-colors">
+                            How Antonelli Standardized Turn 3 Speeds In Hungary
+                        </h3>
+                        <p class="text-gray-400 text-xs leading-relaxed">
+                            Telemetry data highlights how corner entry modifications generated crucial tenths on fresh compound tires.
+                        </p>
+                    </div>
+                </article>
+
+                <!-- Article 3 -->
+                <article class="bg-brand-card border border-brand-border rounded-xl overflow-hidden group hover:border-brand-border/80 transition-all">
+                    <div class="h-48 bg-gray-800 flex items-center justify-center relative overflow-hidden">
+                        <i class="fa-solid fa-screwdriver-wrench text-5xl text-gray-600 group-hover:scale-110 transition-transform duration-300"></i>
+                        <span class="absolute top-3 left-3 bg-yellow-500 text-black text-[10px] font-bold uppercase px-2 py-1 rounded">Upgrades</span>
+                    </div>
+                    <div class="p-6 space-y-3">
+                        <span class="text-xs font-mono text-gray-400">1 Day Ago</span>
+                        <h3 class="text-lg font-bold uppercase leading-snug group-hover:text-brand-red transition-colors">
+                            Scuderia Ferrari Prepares Floor Spec For Monza Sprint
+                        </h3>
+                        <p class="text-gray-400 text-xs leading-relaxed">
+                            Engineers confirm a lightweight titanium diffuser tray designed to maximize straight-line speed efficiency.
+                        </p>
+                    </div>
+                </article>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- FOOTER -->
+    <footer class="bg-black border-t border-brand-border mt-auto">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-8">
+                <!-- Brand Info -->
+                <div class="space-y-4 md:col-span-2">
+                    <a href="#" class="flex items-center gap-3">
+                        <div class="w-8 h-8 bg-brand-red rounded flex items-center justify-center transform -skew-x-12">
+                            <i class="fa-solid fa-flag-checkered text-white transform skew-x-12"></i>
+                        </div>
+                        <span class="text-xl font-black uppercase text-white tracking-wider">Apex<span class="text-brand-red">Racing</span></span>
+                    </a>
+                    <p class="text-gray-400 text-xs max-w-sm leading-relaxed">
+                        Your premier hub for real-time race insights, driver leaderboards, schedule tracking, and technical motorsport news.
+                    </p>
+                </div>
+
+                <!-- Navigation Links -->
+                <div class="space-y-3 text-xs font-mono">
+                    <span class="text-white font-bold uppercase tracking-wider block">Quick Links</span>
+                    <a href="#schedule" class="block text-gray-400 hover:text-brand-red transition-colors">Race Schedule</a>
+                    <a href="#standings" class="block text-gray-400 hover:text-brand-red transition-colors">Driver Standings</a>
+                    <a href="#news" class="block text-gray-400 hover:text-brand-red transition-colors">Latest News</a>
+                </div>
+
+                <!-- Socials -->
+                <div class="space-y-3 text-xs font-mono">
+                    <span class="text-white font-bold uppercase tracking-wider block">Follow Motorsport</span>
+                    <div class="flex gap-4 text-lg text-gray-400">
+                        <a href="#" class="hover:text-brand-red transition-colors"><i class="fa-brands fa-x-twitter"></i></a>
+                        <a href="#" class="hover:text-brand-red transition-colors"><i class="fa-brands fa-youtube"></i></a>
+                        <a href="#" class="hover:text-brand-red transition-colors"><i class="fa-brands fa-instagram"></i></a>
+                    </div>
+                </div>
+            </div>
+
+            <div class="border-t border-brand-border/60 mt-8 pt-8 flex flex-col sm:flex-row justify-between items-center text-[11px] text-gray-500 font-mono">
+                <p>© 2026 APEX RACING HUB. All rights reserved.</p>
+                <p class="mt-2 sm:mt-0">Built for Motorsport Enthusiasts</p>
+            </div>
+        </div>
+    </footer>
+
+    <!-- INTERACTIVE JAVASCRIPT -->
+    <script>
+        // Mobile Menu Toggle
+        const mobileMenuBtn = document.getElementById('mobileMenuBtn');
+        const mobileMenu = document.getElementById('mobileMenu');
+        mobileMenuBtn.addEventListener('click', () => {
+            mobileMenu.classList.toggle('hidden');
+        });
+
+        // Tab Switcher for Standings
+        function switchTab(tab) {
+            const driversTable = document.getElementById('driversTable');
+            const teamsTable = document.getElementById('teamsTable');
+            const tabDrivers = document.getElementById('tabDrivers');
+            const tabTeams = document.getElementById('tabTeams');
+
+            if (tab === 'drivers') {
+                driversTable.classList.remove('hidden');
+                teamsTable.classList.add('hidden');
+                tabDrivers.className = 'px-4 py-2 rounded-md bg-brand-red text-white transition-all';
+                tabTeams.className = 'px-4 py-2 rounded-md text-gray-400 hover:text-white transition-all';
+            } else {
+                driversTable.classList.add('hidden');
+                teamsTable.classList.remove('hidden');
+                tabTeams.className = 'px-4 py-2 rounded-md bg-brand-red text-white transition-all';
+                tabDrivers.className = 'px-4 py-2 rounded-md text-gray-400 hover:text-white transition-all';
+            }
+        }
+
+        // Live Countdown Timer logic
+        const targetRaceDate = new Date("August 23, 2026 15:00:00 UTC").getTime();
+
+        function updateCountdown() {
+            const now = new Date().getTime();
+            const difference = targetRaceDate - now;
+
+            if (difference > 0) {
+                const days = Math.floor(difference / (1000 * 60 * 60 * 24));
+                const hours = Math.floor((difference % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+                const minutes = Math.floor((difference % (1000 * 60 * 60)) / (1000 * 60));
+                const seconds = Math.floor((difference % (1000 * 60)) / 1000);
+
+                document.getElementById('days').innerText = String(days).padStart(2, '0');
+                document.getElementById('hours').innerText = String(hours).padStart(2, '0');
+                document.getElementById('minutes').innerText = String(minutes).padStart(2, '0');
+                document.getElementById('seconds').innerText = String(seconds).padStart(2, '0');
+            } else {
+                document.getElementById('days').innerText = '00';
+                document.getElementById('hours').innerText = '00';
+                document.getElementById('minutes').innerText = '00';
+                document.getElementById('seconds').innerText = '00';
+            }
+        }
+
+        setInterval(updateCountdown, 1000);
+        updateCountdown();
+    </script>
+</body>
+</html>

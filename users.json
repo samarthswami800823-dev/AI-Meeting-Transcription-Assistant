@@ -1,0 +1,42 @@
+[
+    {
+        "username": "Samarth Swami",
+        "password": "123"
+    },
+    {
+        "username": "Sam",
+        "password": "12erty"
+    },
+    {
+        "username": "sam",
+        "password": "123"
+    },
+    {
+        "username": "er",
+        "password": "tyu"
+    },
+    {
+        "username": "wfwhjxcv",
+        "password": "fghj"
+    },
+    {
+        "username": "ewrwsdf",
+        "password": "adfs"
+    },
+    {
+        "username": "sdx",
+        "password": "xrfx"
+    },
+    {
+        "username": "876",
+        "password": "cv"
+    },
+    {
+        "username": "jhn t",
+        "password": "hiujkn,"
+    },
+    {
+        "username": "yrdydy",
+        "password": "scrypt:32768:8:1$QngMCtSK6bVbxPtq$86afbdfd5a606c07914445f8cf4426e2395ee468c831c0d30c9c293506c2682f7c36f3e88daf72a18ba3f193228c19c6f0d6e4f9aff3b97db046e1a3e891077c"
+    }
+]
