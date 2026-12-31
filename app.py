@@ -1,7 +1,40 @@
 
-from flask import Flask, render_template_string
+import os
+import sqlite3
+from datetime import datetime
+from flask import Flask, render_template_string, request, jsonify, session
+from werkzeug.security import generate_password_hash, check_password_hash
 
 app = Flask(__name__)
+app.secret_key = os.environ.get("SECRET_KEY", "change-this-secret-key-for-production")
+DB_PATH = os.environ.get("DATABASE_PATH", "meeting_users.db")
+
+def get_db():
+    conn = sqlite3.connect(DB_PATH)
+    conn.row_factory = sqlite3.Row
+    return conn
+
+def init_db():
+    with get_db() as conn:
+        conn.execute('''CREATE TABLE IF NOT EXISTS users (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            fullname TEXT NOT NULL,
+            username TEXT NOT NULL UNIQUE,
+            email TEXT NOT NULL UNIQUE,
+            password_hash TEXT NOT NULL,
+            registered_at TEXT NOT NULL,
+            is_admin INTEGER NOT NULL DEFAULT 0
+        )''')
+        admin_name = os.environ.get("ADMIN_USERNAME", "admin")
+        admin_email = os.environ.get("ADMIN_EMAIL", "admin@meeting.local")
+        admin_password = os.environ.get("ADMIN_PASSWORD", "Admin@123")
+        existing = conn.execute("SELECT id FROM users WHERE username=?", (admin_name,)).fetchone()
+        if not existing:
+            conn.execute("INSERT INTO users(fullname,username,email,password_hash,registered_at,is_admin) VALUES(?,?,?,?,?,1)",
+                         ("Administrator", admin_name, admin_email, generate_password_hash(admin_password),
+                          datetime.now().strftime("%Y-%m-%d %H:%M:%S")))
+
+init_db()
 
 HTML = r"""
 <!DOCTYPE html>
@@ -16,15 +49,22 @@ HTML = r"""
 
 <body class="bg-slate-900 text-slate-100 font-sans h-screen overflow-hidden">
 
-<div id="authScreen" class="absolute inset-0 z-50 bg-slate-900 flex items-center justify-center">
-<div class="bg-white text-slate-900 p-8 rounded-xl shadow-2xl w-96 flex flex-col items-center">
-<h1 class="text-2xl font-bold mb-2">Welcome Back</h1>
-<p class="text-sm text-slate-500 mb-6">AI Meeting Workspace</p>
-<div id="authError" class="hidden w-full bg-red-100 text-red-700 p-3 rounded mb-4"></div>
-<input type="text" id="username" placeholder="Username" class="w-full border-2 rounded px-4 py-2 mb-4">
-<input type="password" id="password" placeholder="Password" class="w-full border-2 rounded px-4 py-2 mb-6">
-<button onclick="handleAuth('login')" class="w-full bg-blue-600 text-white py-2 rounded mb-3">Login</button>
-<button onclick="handleAuth('register')" class="w-full bg-slate-200 text-slate-700 py-2 rounded">Register</button>
+<div id="authScreen" class="absolute inset-0 z-50 bg-gradient-to-br from-slate-950 via-slate-900 to-blue-950 flex items-center justify-center p-4">
+<div class="bg-white text-slate-900 p-8 rounded-2xl shadow-2xl w-full max-w-md">
+<div class="text-center mb-6">
+<div class="text-4xl mb-2">🎙️</div><h1 id="authTitle" class="text-3xl font-bold">Welcome Back</h1>
+<p class="text-sm text-slate-500 mt-2">AI Meeting Assistant Workspace</p>
+</div>
+<div id="authError" class="hidden w-full bg-red-100 text-red-700 p-3 rounded-lg mb-4"></div>
+<div id="registerFields" class="hidden">
+<input type="text" id="fullname" placeholder="Full Name" class="w-full border rounded-lg px-4 py-3 mb-3">
+<input type="email" id="email" placeholder="Email Address" class="w-full border rounded-lg px-4 py-3 mb-3">
+</div>
+<input type="text" id="username" placeholder="Username" autocomplete="username" class="w-full border rounded-lg px-4 py-3 mb-3">
+<input type="password" id="password" placeholder="Password (min. 8 characters)" autocomplete="current-password" class="w-full border rounded-lg px-4 py-3 mb-4">
+<button id="authSubmit" onclick="handleAuth()" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 rounded-lg mb-3">Login</button>
+<p class="text-center text-sm text-slate-600"><span id="authSwitchText">New here?</span>
+<button onclick="toggleAuthMode()" id="authSwitch" class="text-blue-700 font-semibold ml-1">Create account</button></p>
 </div>
 </div>
 
@@ -36,7 +76,8 @@ HTML = r"""
 <h2 class="text-xl font-bold">AI Workspace</h2>
 </div>
 <nav class="p-4">
-<button class="bg-blue-600/20 text-blue-400 px-4 py-2 rounded">Live Workspace</button>
+<button class="bg-blue-600/20 text-blue-400 px-4 py-2 rounded mb-3">Live Workspace</button>
+<button id="usersBtn" onclick="showRegisteredUsers()" class="hidden bg-purple-600 px-4 py-2 rounded text-sm">Registered Users (Admin)</button>
 </nav>
 </div>
 <div class="p-4 border-t border-slate-700">
@@ -126,56 +167,76 @@ HTML = r"""
 </main>
 </div>
 
+<div id="usersModal" class="hidden fixed inset-0 z-40 bg-black/70 flex items-center justify-center p-4">
+ <div class="bg-white text-slate-900 rounded-xl w-full max-w-4xl max-h-[85vh] overflow-auto p-6">
+  <div class="flex justify-between items-center mb-4"><h2 class="text-xl font-bold">Registered Users</h2><button onclick="closeUsers()" class="bg-red-600 text-white px-3 py-2 rounded">Close</button></div>
+  <p id="usersCount" class="text-sm text-slate-600 mb-3"></p>
+  <div class="overflow-x-auto"><table class="w-full text-sm text-left"><thead class="bg-slate-100"><tr><th class="p-3">#</th><th class="p-3">Full Name</th><th class="p-3">Username</th><th class="p-3">Email</th><th class="p-3">Registered At</th></tr></thead><tbody id="usersTable"></tbody></table></div>
+ </div>
+</div>
+
 <script>
-async function hashPassword(password) {
-    const data = new TextEncoder().encode(password);
-    const hash = await crypto.subtle.digest('SHA-256', data);
-    return Array.from(new Uint8Array(hash))
-        .map(b => b.toString(16).padStart(2, '0')).join('');
+let authMode = "login";
+function toggleAuthMode() {
+    authMode = authMode === "login" ? "register" : "login";
+    document.getElementById("registerFields").classList.toggle("hidden", authMode !== "register");
+    document.getElementById("authTitle").textContent = authMode === "register" ? "Create Account" : "Welcome Back";
+    document.getElementById("authSubmit").textContent = authMode === "register" ? "Register" : "Login";
+    document.getElementById("authSwitchText").textContent = authMode === "register" ? "Already registered?" : "New here?";
+    document.getElementById("authSwitch").textContent = authMode === "register" ? "Login" : "Create account";
+    document.getElementById("password").placeholder = authMode === "register" ? "Password (min. 8 characters)" : "Password";
+    document.getElementById("authError").classList.add("hidden");
 }
-
-async function handleAuth(action) {
-    const user = document.getElementById('username').value.trim();
-    const pass = document.getElementById('password').value.trim();
-    const err = document.getElementById('authError');
-
-    if (!user || !pass) {
-        err.textContent = "Please fill all fields.";
-        err.classList.remove('hidden');
-        return;
+async function handleAuth() {
+    const err = document.getElementById("authError");
+    const payload = {
+        fullname: document.getElementById("fullname").value.trim(),
+        email: document.getElementById("email").value.trim(),
+        username: document.getElementById("username").value.trim(),
+        password: document.getElementById("password").value
+    };
+    if (!payload.username || !payload.password || (authMode === "register" && (!payload.fullname || !payload.email))) {
+        err.textContent = "Please fill all required fields."; err.classList.remove("hidden"); return;
     }
-
-    const hashedPass = await hashPassword(pass);
-    const db = JSON.parse(localStorage.getItem('ai_meeting_users') || '{}');
-
-    if (action === 'register') {
-        if (db[user]) {
-            err.textContent = "Username already exists.";
-            err.classList.remove('hidden');
-            return;
-        }
-        db[user] = {password: hashedPass, history: []};
-        localStorage.setItem('ai_meeting_users', JSON.stringify(db));
-        alert("Registered successfully!");
-    } else {
-        if (!db[user] || db[user].password !== hashedPass) {
-            err.textContent = "Invalid credentials.";
-            err.classList.remove('hidden');
-            return;
-        }
+    if (authMode === "register" && payload.password.length < 8) {
+        err.textContent = "Password must be at least 8 characters."; err.classList.remove("hidden"); return;
     }
-
-    sessionStorage.setItem('activeUser', user);
-    document.getElementById('authScreen').classList.add('hidden');
-    document.getElementById('mainApp').classList.remove('hidden');
-    document.getElementById('currentUserDisplay').textContent = "Logged in as: " + user;
+    try {
+        const response = await fetch("/api/auth/" + authMode, {
+            method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(payload)
+        });
+        const data = await response.json();
+        if (!response.ok) { err.textContent = data.error || "Authentication failed."; err.classList.remove("hidden"); return; }
+        enterApp(data.user);
+    } catch (e) { err.textContent = "Server connection failed. Please try again."; err.classList.remove("hidden"); }
+}
+function enterApp(user) {
+    document.getElementById("authScreen").classList.add("hidden");
+    document.getElementById("mainApp").classList.remove("hidden");
+    document.getElementById("currentUserDisplay").textContent = "Logged in as: " + user.username;
+    if (user.is_admin) document.getElementById("usersBtn").classList.remove("hidden");
     initPeerJS();
 }
-
-function logout() {
-    sessionStorage.removeItem('activeUser');
+async function logout() {
+    await fetch("/api/auth/logout", {method: "POST"});
     location.reload();
 }
+async function showRegisteredUsers() {
+    const response = await fetch("/api/admin/users");
+    if (!response.ok) { alert("Admin access required."); return; }
+    const data = await response.json();
+    document.getElementById("usersCount").textContent = "Total registered accounts: " + data.users.length;
+    const tbody = document.getElementById("usersTable"); tbody.innerHTML = "";
+    data.users.forEach((u, i) => {
+        const tr = document.createElement("tr"); tr.className = "border-b";
+        [i + 1, u.fullname, u.username, u.email, u.registered_at].forEach(value => {
+            const td = document.createElement("td"); td.className = "p-3"; td.textContent = value; tr.appendChild(td);
+        });
+        tbody.appendChild(tr);
+    });
+    document.getElementById("usersModal").classList.remove("hidden");
+}
+function closeUsers() { document.getElementById("usersModal").classList.add("hidden"); }
 
 let peer = null;
 let localStream = null;
@@ -487,15 +548,12 @@ function exportToTXT() {
     a.click();
 }
 
-window.onload = function() {
-    const user = sessionStorage.getItem('activeUser');
-
-    if (user) {
-        document.getElementById('authScreen').classList.add('hidden');
-        document.getElementById('mainApp').classList.remove('hidden');
-        document.getElementById('currentUserDisplay').textContent = "Logged in as: " + user;
-        initPeerJS();
-    }
+window.onload = async function() {
+    try {
+        const response = await fetch("/api/auth/me");
+        const data = await response.json();
+        if (data.user) enterApp(data.user);
+    } catch (e) { console.log("Not logged in."); }
 };
 </script>
 
@@ -506,6 +564,68 @@ window.onload = function() {
 @app.route("/")
 def home():
     return render_template_string(HTML)
+
+@app.post("/api/auth/register")
+def register():
+    data = request.get_json(silent=True) or {}
+    fullname = data.get("fullname", "").strip()
+    username = data.get("username", "").strip()
+    email = data.get("email", "").strip().lower()
+    password = data.get("password", "")
+    if not fullname or not username or not email or not password:
+        return jsonify(error="Please fill all required fields."), 400
+    if len(password) < 8:
+        return jsonify(error="Password must be at least 8 characters."), 400
+    try:
+        with get_db() as conn:
+            conn.execute("INSERT INTO users(fullname,username,email,password_hash,registered_at) VALUES(?,?,?,?,?)",
+                         (fullname, username, email, generate_password_hash(password),
+                          datetime.now().strftime("%Y-%m-%d %H:%M:%S")))
+    except sqlite3.IntegrityError:
+        return jsonify(error="Username or email already registered."), 409
+    session["user_id"] = conn.execute("SELECT id FROM users WHERE username=?", (username,)).fetchone()["id"]
+    return jsonify(message="Registration successful.", user={"username": username, "is_admin": False})
+
+@app.post("/api/auth/login")
+def login():
+    data = request.get_json(silent=True) or {}
+    username = data.get("username", "").strip()
+    password = data.get("password", "")
+    with get_db() as conn:
+        user = conn.execute("SELECT * FROM users WHERE username=? OR email=?", (username, username.lower())).fetchone()
+    if not user or not check_password_hash(user["password_hash"], password):
+        return jsonify(error="Invalid username/email or password."), 401
+    session["user_id"] = user["id"]
+    return jsonify(user={"username": user["username"], "is_admin": bool(user["is_admin"])})
+
+@app.get("/api/auth/me")
+def current_user():
+    user_id = session.get("user_id")
+    if not user_id:
+        return jsonify(user=None)
+    with get_db() as conn:
+        user = conn.execute("SELECT username,is_admin FROM users WHERE id=?", (user_id,)).fetchone()
+    if not user:
+        session.clear()
+        return jsonify(user=None)
+    return jsonify(user={"username": user["username"], "is_admin": bool(user["is_admin"])})
+
+@app.post("/api/auth/logout")
+def logout():
+    session.clear()
+    return jsonify(message="Logged out.")
+
+@app.get("/api/admin/users")
+def registered_users():
+    user_id = session.get("user_id")
+    if not user_id:
+        return jsonify(error="Login required."), 401
+    with get_db() as conn:
+        admin = conn.execute("SELECT is_admin FROM users WHERE id=?", (user_id,)).fetchone()
+        if not admin or not admin["is_admin"]:
+            return jsonify(error="Admin access required."), 403
+        rows = conn.execute("SELECT fullname,username,email,registered_at FROM users ORDER BY id DESC").fetchall()
+    return jsonify(users=[dict(row) for row in rows])
 
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=5000)
