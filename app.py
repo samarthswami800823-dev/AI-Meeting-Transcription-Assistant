@@ -165,28 +165,29 @@ HTML = r"""
 <button onclick="startScreenShare()" class="bg-slate-700 p-2 rounded text-xs">Share Screen</button>
 <button onclick="endMeeting()" class="bg-red-600 p-2 rounded text-xs">End Call</button>
 </div>
+<div class="flex flex-wrap items-center gap-2">
+<label for="transcriptionLanguage" class="text-xs text-slate-300">Transcription Language</label>
+<select id="transcriptionLanguage" onchange="changeTranscriptionLanguage()" class="border rounded px-2 py-2 text-xs bg-white text-slate-900">
+<option value="en-US">English</option>
+<option value="mr-IN">मराठी (Marathi)</option>
+<option value="hi-IN">हिंदी (Hindi)</option>
+</select>
+<button onclick="startTranscription()" class="bg-green-600 hover:bg-green-700 text-white px-3 py-2 rounded text-xs">Start Transcription</button>
+<button onclick="stopTranscription()" class="bg-red-600 hover:bg-red-700 text-white px-3 py-2 rounded text-xs">Stop Transcription</button>
+<button onclick="saveTranscript()" class="bg-blue-600 hover:bg-blue-700 text-white px-3 py-2 rounded text-xs">Save Transcript</button>
+<button onclick="shareTranscript()" class="bg-purple-600 hover:bg-purple-700 text-white px-3 py-2 rounded text-xs">Share Transcript</button>
+</div>
+<div id="transcriptionMessage" class="text-xs text-slate-300">Transcription stopped</div>
 </div>
 </div>
 
 <div class="w-1/2 flex flex-col bg-white text-slate-900 min-w-0">
 
 <div class="h-1/2 flex flex-col border-b">
-<div class="p-3 bg-slate-100 flex flex-wrap items-center justify-between gap-2">
+<div class="p-3 bg-slate-100 flex items-center justify-between gap-2">
 <h3 class="font-bold text-sm">Live Transcript</h3>
-<div class="flex flex-wrap items-center gap-2">
-<label for="transcriptionLanguage" class="text-xs">Language</label>
-<select id="transcriptionLanguage" onchange="changeTranscriptionLanguage()" class="border rounded px-2 py-1 text-xs bg-white">
-<option value="en-US">English</option>
-<option value="mr-IN">मराठी (Marathi)</option>
-<option value="hi-IN">हिंदी (Hindi)</option>
-</select>
-<button onclick="startTranscription()" class="bg-green-600 text-white px-3 py-1 rounded text-xs">Start Transcription</button>
-<button onclick="stopTranscription()" class="bg-red-600 text-white px-3 py-1 rounded text-xs">Stop</button>
-<button onclick="saveTranscript()" class="bg-blue-600 text-white px-3 py-1 rounded text-xs">Save</button>
-<button onclick="shareTranscript()" class="bg-purple-600 text-white px-3 py-1 rounded text-xs">Share</button>
+<span class="text-xs text-slate-500">Transcript appears below</span>
 </div>
-</div>
-<div id="transcriptionMessage" class="px-3 py-1 text-xs text-slate-500 bg-slate-50">Transcription stopped</div>
 <div id="transcriptBox" class="flex-1 overflow-y-auto p-4 space-y-3 text-sm font-mono bg-slate-50"></div>
 </div>
 
