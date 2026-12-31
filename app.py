@@ -25,6 +25,15 @@ def init_db():
             registered_at TEXT NOT NULL,
             is_admin INTEGER NOT NULL DEFAULT 0
         )''')
+        conn.execute('''CREATE TABLE IF NOT EXISTS meetings (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            user_id INTEGER NOT NULL,
+            room_id TEXT NOT NULL,
+            started_at TEXT NOT NULL,
+            ended_at TEXT,
+            duration_seconds INTEGER NOT NULL DEFAULT 0,
+            FOREIGN KEY(user_id) REFERENCES users(id)
+        )''')
         admin_name = os.environ.get("ADMIN_USERNAME", "admin")
         admin_email = os.environ.get("ADMIN_EMAIL", "admin@meeting.local")
         admin_password = os.environ.get("ADMIN_PASSWORD", "Admin@123")
@@ -47,7 +56,7 @@ HTML = r"""
 <script src="https://unpkg.com/peerjs@1.5.1/dist/peerjs.min.js"></script>
 </head>
 
-<body class="bg-slate-900 text-slate-100 font-sans h-screen overflow-hidden">
+<body class="bg-slate-900 text-slate-100 font-sans min-h-screen overflow-auto">
 
 <div id="authScreen" class="absolute inset-0 z-50 bg-gradient-to-br from-slate-950 via-slate-900 to-blue-950 flex items-center justify-center p-4">
 <div class="bg-white text-slate-900 p-8 rounded-2xl shadow-2xl w-full max-w-md">
@@ -68,7 +77,32 @@ HTML = r"""
 </div>
 </div>
 
-<div id="mainApp" class="hidden w-full h-screen flex">
+<div id="mainApp" class="hidden w-full min-h-screen">
+<div id="dashboardPanel" class="min-h-screen bg-gradient-to-br from-slate-950 via-slate-900 to-blue-950 p-5 md:p-8">
+  <div class="max-w-7xl mx-auto">
+    <header class="flex flex-wrap items-center justify-between gap-4 mb-8">
+      <div><p class="text-blue-300 text-sm font-semibold">AI MEETING ASSISTANT</p><h1 class="text-3xl md:text-4xl font-bold mt-1">Dashboard</h1><p class="text-slate-400 mt-2">Welcome, <span id="dashWelcome" class="text-white font-semibold"></span></p></div>
+      <div class="flex gap-2"><button onclick="dashboardStartMeeting()" class="bg-blue-600 hover:bg-blue-700 px-5 py-3 rounded-xl font-semibold">＋ Start Meeting</button><button onclick="logout()" class="bg-red-600 hover:bg-red-700 px-4 py-3 rounded-xl">Logout</button></div>
+    </header>
+    <div class="grid md:grid-cols-3 gap-4 mb-6">
+      <div class="bg-slate-800/90 border border-slate-700 rounded-2xl p-5"><p class="text-slate-400 text-sm">My Room ID</p><p id="dashRoomId" class="text-blue-300 font-mono break-all mt-2">Connecting…</p><button onclick="copyRoomId()" class="mt-3 text-sm bg-slate-700 px-3 py-2 rounded-lg">Copy Room ID</button></div>
+      <div class="bg-slate-800/90 border border-slate-700 rounded-2xl p-5"><p class="text-slate-400 text-sm">My Meetings</p><p id="meetingCount" class="text-3xl font-bold mt-2">0</p><p class="text-slate-400 text-xs mt-1">Saved meeting sessions</p></div>
+      <div class="bg-slate-800/90 border border-slate-700 rounded-2xl p-5"><p class="text-slate-400 text-sm">Quick Start</p><p class="font-semibold mt-2">Camera + Microphone</p><button onclick="dashboardStartMeeting()" class="mt-3 bg-green-600 px-4 py-2 rounded-lg text-sm">Open Meeting Workspace</button></div>
+    </div>
+    <div class="grid lg:grid-cols-2 gap-6">
+      <section class="bg-slate-800/90 border border-slate-700 rounded-2xl p-5">
+        <div class="flex items-center justify-between mb-4"><h2 class="text-xl font-bold">Meeting History</h2><button onclick="loadDashboardData()" class="text-blue-300 text-sm">Refresh</button></div>
+        <div class="overflow-x-auto"><table class="w-full text-sm text-left"><thead class="text-slate-400 border-b border-slate-700"><tr><th class="py-3 pr-3">Room ID</th><th class="py-3 pr-3">Started</th><th class="py-3">Duration</th></tr></thead><tbody id="meetingHistoryRows"><tr><td colspan="3" class="py-4 text-slate-400">No meetings yet.</td></tr></tbody></table></div>
+      </section>
+      <section id="dashboardUsersCard" class="hidden bg-slate-800/90 border border-slate-700 rounded-2xl p-5">
+        <div class="flex items-center justify-between mb-4"><h2 class="text-xl font-bold">Registered Users</h2><span id="dashboardUsersCount" class="text-purple-300 text-sm"></span></div>
+        <div class="overflow-x-auto"><table class="w-full text-sm text-left"><thead class="text-slate-400 border-b border-slate-700"><tr><th class="py-3 pr-3">Name</th><th class="py-3 pr-3">Username</th><th class="py-3">Registered At</th></tr></thead><tbody id="dashboardUsersRows"></tbody></table></div>
+        <p class="text-xs text-slate-500 mt-3">Only visible to the administrator.</p>
+      </section>
+    </div>
+  </div>
+</div>
+<div id="meetingWorkspace" class="hidden w-full h-screen flex">
 
 <aside class="w-56 bg-slate-800 flex flex-col justify-between">
 <div>
@@ -166,6 +200,7 @@ HTML = r"""
 </div>
 </main>
 </div>
+</div>
 
 <div id="usersModal" class="hidden fixed inset-0 z-40 bg-black/70 flex items-center justify-center p-4">
  <div class="bg-white text-slate-900 rounded-xl w-full max-w-4xl max-h-[85vh] overflow-auto p-6">
@@ -213,9 +248,65 @@ async function handleAuth() {
 function enterApp(user) {
     document.getElementById("authScreen").classList.add("hidden");
     document.getElementById("mainApp").classList.remove("hidden");
+    document.getElementById("dashboardPanel").classList.remove("hidden");
+    document.getElementById("meetingWorkspace").classList.add("hidden");
     document.getElementById("currentUserDisplay").textContent = "Logged in as: " + user.username;
-    if (user.is_admin) document.getElementById("usersBtn").classList.remove("hidden");
+    document.getElementById("dashWelcome").textContent = user.username;
+    if (user.is_admin) {
+        document.getElementById("usersBtn").classList.remove("hidden");
+        document.getElementById("dashboardUsersCard").classList.remove("hidden");
+    }
     initPeerJS();
+    loadDashboardData(user.is_admin);
+}
+function dashboardStartMeeting() {
+    document.getElementById("dashboardPanel").classList.add("hidden");
+    document.getElementById("meetingWorkspace").classList.remove("hidden");
+    startMeeting();
+}
+function copyRoomId() {
+    const roomId = document.getElementById("dashRoomId").textContent;
+    if (!roomId || roomId === "Connecting…") return alert("Room ID is not ready yet.");
+    navigator.clipboard.writeText(roomId).then(() => alert("Room ID copied!")).catch(() => alert("Copy failed. Please copy the ID manually."));
+}
+async function loadDashboardData(isAdmin) {
+    try {
+        const h = await fetch("/api/meetings/history");
+        if (h.ok) {
+            const data = await h.json();
+            document.getElementById("meetingCount").textContent = data.meetings.length;
+            const rows = document.getElementById("meetingHistoryRows");
+            rows.innerHTML = "";
+            if (!data.meetings.length) rows.innerHTML = '<tr><td colspan="3" class="py-4 text-slate-400">No meetings yet. Click Start Meeting.</td></tr>';
+            data.meetings.forEach(m => {
+                const tr = document.createElement("tr"); tr.className = "border-b border-slate-700";
+                [m.room_id, m.started_at, formatDuration(m.duration_seconds)].forEach(v => {
+                    const td = document.createElement("td"); td.className = "py-3 pr-3"; td.textContent = v; tr.appendChild(td);
+                });
+                rows.appendChild(tr);
+            });
+        }
+        if (isAdmin) {
+            const u = await fetch("/api/admin/users");
+            if (u.ok) {
+                const data = await u.json();
+                document.getElementById("dashboardUsersCount").textContent = data.users.length + " users";
+                const rows = document.getElementById("dashboardUsersRows"); rows.innerHTML = "";
+                data.users.forEach(user => {
+                    const tr = document.createElement("tr"); tr.className = "border-b border-slate-700";
+                    [user.fullname, user.username, user.registered_at].forEach(v => {
+                        const td = document.createElement("td"); td.className = "py-3 pr-3"; td.textContent = v; tr.appendChild(td);
+                    });
+                    rows.appendChild(tr);
+                });
+            }
+        }
+    } catch (e) { console.error("Dashboard load failed", e); }
+}
+function formatDuration(total) {
+    total = Number(total || 0);
+    const mins = Math.floor(total / 60), secs = total % 60;
+    return mins + "m " + secs + "s";
 }
 async function logout() {
     await fetch("/api/auth/logout", {method: "POST"});
@@ -247,12 +338,35 @@ let micOn = true;
 let camOn = true;
 let timerInterval;
 let seconds = 0;
+let activeMeetingRecord = null;
+
+async function createMeetingHistory() {
+    if (activeMeetingRecord) return;
+    try {
+        const response = await fetch("/api/meetings/start", {method: "POST"});
+        const data = await response.json();
+        if (response.ok) {
+            activeMeetingRecord = data.meeting_id;
+            loadDashboardData();
+        }
+    } catch (e) { console.error("Could not save meeting start", e); }
+}
+
+async function finishMeetingHistory() {
+    if (!activeMeetingRecord) return;
+    const id = activeMeetingRecord;
+    activeMeetingRecord = null;
+    try {
+        await fetch("/api/meetings/" + id + "/end", {method: "POST"});
+    } catch (e) { console.error("Could not save meeting end", e); }
+}
 
 function initPeerJS() {
     peer = new Peer();
 
     peer.on('open', id => {
         document.getElementById('myPeerId').textContent = id;
+        document.getElementById('dashRoomId').textContent = id;
     });
 
     peer.on('call', call => {
@@ -287,6 +401,7 @@ async function startMeeting() {
         });
 
         updateStatus("Room Active", true);
+        createMeetingHistory();
         startAI_Transcription();
         startTimer();
 
@@ -407,7 +522,8 @@ function toggleVideo() {
     document.getElementById('btnCam').textContent = camOn ? "Cam On" : "Cam Off";
 }
 
-function endMeeting() {
+async function endMeeting() {
+    await finishMeetingHistory();
     if (currentCall) currentCall.close();
 
     if (localStream) {
@@ -614,6 +730,44 @@ def current_user():
 def logout():
     session.clear()
     return jsonify(message="Logged out.")
+
+@app.post("/api/meetings/start")
+def meeting_start():
+    user_id = session.get("user_id")
+    if not user_id:
+        return jsonify(error="Login required."), 401
+    room_id = "Room-" + datetime.now().strftime("%Y%m%d-%H%M%S") + "-" + str(user_id)
+    with get_db() as conn:
+        cur = conn.execute("INSERT INTO meetings(user_id,room_id,started_at) VALUES(?,?,?)",
+                           (user_id, room_id, datetime.now().strftime("%Y-%m-%d %H:%M:%S")))
+        meeting_id = cur.lastrowid
+    return jsonify(meeting_id=meeting_id, room_id=room_id)
+
+@app.post("/api/meetings/<int:meeting_id>/end")
+def meeting_end(meeting_id):
+    user_id = session.get("user_id")
+    if not user_id:
+        return jsonify(error="Login required."), 401
+    with get_db() as conn:
+        row = conn.execute("SELECT id,started_at FROM meetings WHERE id=? AND user_id=?",
+                           (meeting_id, user_id)).fetchone()
+        if not row:
+            return jsonify(error="Meeting not found."), 404
+        start = datetime.strptime(row["started_at"], "%Y-%m-%d %H:%M:%S")
+        duration = max(0, int((datetime.now() - start).total_seconds()))
+        conn.execute("UPDATE meetings SET ended_at=?,duration_seconds=? WHERE id=?",
+                     (datetime.now().strftime("%Y-%m-%d %H:%M:%S"), duration, meeting_id))
+    return jsonify(message="Meeting history saved.", duration_seconds=duration)
+
+@app.get("/api/meetings/history")
+def meeting_history():
+    user_id = session.get("user_id")
+    if not user_id:
+        return jsonify(error="Login required."), 401
+    with get_db() as conn:
+        rows = conn.execute("SELECT room_id,started_at,duration_seconds FROM meetings WHERE user_id=? ORDER BY id DESC LIMIT 50",
+                            (user_id,)).fetchall()
+    return jsonify(meetings=[dict(row) for row in rows])
 
 @app.get("/api/admin/users")
 def registered_users():
