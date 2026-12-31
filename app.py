@@ -178,6 +178,22 @@ HTML = r"""
 <button onclick="shareTranscript()" class="bg-purple-600 hover:bg-purple-700 text-white px-3 py-2 rounded text-xs">Share Transcript</button>
 </div>
 <div id="transcriptionMessage" class="text-xs text-slate-300">Transcription stopped</div>
+<div class="mt-2 rounded-xl border border-indigo-500/40 bg-indigo-950/50 p-3">
+  <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+    <div>
+      <h3 class="font-semibold text-indigo-200">AI Meeting Assistant</h3>
+      <p class="text-xs text-slate-400">Transcript वरून meeting notes आणि summary तयार करा</p>
+    </div>
+    <button onclick="generateMeetingSummary()" class="bg-indigo-600 hover:bg-indigo-700 px-3 py-2 rounded text-xs font-semibold">Generate AI Summary</button>
+  </div>
+  <div class="flex flex-wrap gap-2 mb-3">
+    <button onclick="showAISection('aiDecisions')" class="bg-green-700 hover:bg-green-800 px-3 py-2 rounded text-xs">Decisions</button>
+    <button onclick="showAISection('aiActions')" class="bg-orange-700 hover:bg-orange-800 px-3 py-2 rounded text-xs">Action Items</button>
+    <button onclick="showAISection('aiQuestions')" class="bg-rose-700 hover:bg-rose-800 px-3 py-2 rounded text-xs">Questions & Deadlines</button>
+  </div>
+  <div id="aiSummaryOutput" class="hidden whitespace-pre-wrap rounded-lg bg-slate-900 p-3 text-sm text-slate-100"></div>
+  <p id="aiSummaryStatus" class="text-xs text-slate-400">Start transcription and speak to build meeting notes.</p>
+</div>
 </div>
 </div>
 
@@ -680,7 +696,40 @@ function appendTranscript(speaker, text) {
     box.scrollTop = box.scrollHeight;
 }
 
-function processAIInsights(text) {
+
+
+function getTranscriptText() {
+    return Array.from(document.querySelectorAll("#transcriptBox p"))
+        .map(p => p.innerText.trim()).filter(Boolean).join("\\n");
+}
+
+function generateMeetingSummary() {
+    const transcript = getTranscriptText();
+    const output = document.getElementById("aiSummaryOutput");
+    const status = document.getElementById("aiSummaryStatus");
+    if (!transcript) {
+        status.textContent = "Transcript रिकामा आहे. आधी Start Transcription करून बोला.";
+        output.classList.add("hidden");
+        return;
+    }
+    const lines = transcript.split("\\n").map(x => x.trim()).filter(Boolean);
+    const summary = lines.slice(-12).join("\\n");
+    output.textContent = "Meeting Summary (Transcript-based)\\n\\n" +
+        "एकूण transcript lines: " + lines.length + "\\n\\n" +
+        "मुख्य चर्चा / अलीकडील संभाषण:\\n" + summary +
+        "\\n\\nDecisions, Action Items आणि Questions उजव्या बाजूच्या AI Meeting Insights मध्ये keyword-based पद्धतीने दिसतील.";
+    output.classList.remove("hidden");
+    status.textContent = "Summary तयार झाली. ही transcript-based summary आहे; advanced AI summary साठी AI API जोडावी लागेल.";
+}
+
+function showAISection(listId) {
+    const section = document.getElementById(listId);
+    if (!section) return;
+    section.scrollIntoView({behavior: "smooth", block: "center"});
+    section.classList.add("bg-yellow-100", "rounded", "p-2");
+    setTimeout(() => section.classList.remove("bg-yellow-100", "rounded", "p-2"), 1800);
+}
+\nfunction processAIInsights(text) {
     const lower = text.toLowerCase();
 
     const isDecision = /(decided|agree|approved|confirmed|finalized)/i.test(lower);
