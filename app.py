@@ -56,9 +56,9 @@ HTML = r"""
 <script src="https://unpkg.com/peerjs@1.5.1/dist/peerjs.min.js"></script>
 </head>
 
-<body class="bg-slate-900 text-slate-100 font-sans min-h-screen overflow-auto">
+<body class="bg-zinc-950 text-slate-100 font-sans min-h-screen overflow-x-hidden overflow-y-auto">
 
-<div id="authScreen" class="absolute inset-0 z-50 bg-gradient-to-br from-slate-950 via-slate-900 to-blue-950 flex items-center justify-center p-4">
+<div id="authScreen" class="absolute inset-0 z-50 bg-gradient-to-br from-zinc-950 via-teal-950 to-emerald-950 flex items-center justify-center p-4">
 <div class="bg-white text-slate-900 p-8 rounded-2xl shadow-2xl w-full max-w-md">
 <div class="text-center mb-6">
 <div class="text-4xl mb-2">🎙️</div><h1 id="authTitle" class="text-3xl font-bold">Welcome Back</h1>
@@ -78,23 +78,23 @@ HTML = r"""
 </div>
 
 <div id="mainApp" class="hidden w-full min-h-screen">
-<div id="dashboardPanel" class="min-h-screen bg-gradient-to-br from-slate-950 via-slate-900 to-blue-950 p-5 md:p-8">
+<div id="dashboardPanel" class="min-h-screen bg-gradient-to-br from-zinc-950 via-teal-950 to-emerald-950 p-3 sm:p-5 md:p-8">
   <div class="max-w-7xl mx-auto">
     <header class="flex flex-wrap items-center justify-between gap-4 mb-8">
       <div><p class="text-blue-300 text-sm font-semibold">AI MEETING ASSISTANT</p><h1 class="text-3xl md:text-4xl font-bold mt-1">Dashboard</h1><p class="text-slate-400 mt-2">Welcome, <span id="dashWelcome" class="text-white font-semibold"></span></p></div>
-      <div class="flex gap-2"><button onclick="dashboardStartMeeting()" class="bg-blue-600 hover:bg-blue-700 px-5 py-3 rounded-xl font-semibold">＋ Start Meeting</button><button onclick="logout()" class="bg-red-600 hover:bg-red-700 px-4 py-3 rounded-xl">Logout</button></div>
+      <div class="flex flex-wrap gap-2"><button onclick="dashboardStartMeeting()" class="bg-teal-600 hover:bg-teal-700 px-5 py-3 rounded-xl font-semibold">＋ Start Meeting</button><button onclick="logout()" class="bg-red-600 hover:bg-red-700 px-4 py-3 rounded-xl">Logout</button></div>
     </header>
     <div class="grid md:grid-cols-3 gap-4 mb-6">
-      <div class="bg-slate-800/90 border border-slate-700 rounded-2xl p-5"><p class="text-slate-400 text-sm">My Room ID</p><p id="dashRoomId" class="text-blue-300 font-mono break-all mt-2">Connecting…</p><button onclick="copyRoomId()" class="mt-3 text-sm bg-slate-700 px-3 py-2 rounded-lg">Copy Room ID</button></div>
-      <div class="bg-slate-800/90 border border-slate-700 rounded-2xl p-5"><p class="text-slate-400 text-sm">My Meetings</p><p id="meetingCount" class="text-3xl font-bold mt-2">0</p><p class="text-slate-400 text-xs mt-1">Saved meeting sessions</p></div>
-      <div class="bg-slate-800/90 border border-slate-700 rounded-2xl p-5"><p class="text-slate-400 text-sm">Quick Start</p><p class="font-semibold mt-2">Camera + Microphone</p><button onclick="dashboardStartMeeting()" class="mt-3 bg-green-600 px-4 py-2 rounded-lg text-sm">Open Meeting Workspace</button></div>
+      <div class="bg-slate-800/90 border border-teal-900 rounded-2xl p-5"><p class="text-slate-400 text-sm">My Room ID</p><p id="dashRoomId" class="text-blue-300 font-mono break-all mt-2">Connecting…</p><button onclick="copyRoomId()" class="mt-3 text-sm bg-slate-700 px-3 py-2 rounded-lg">Copy Room ID</button></div>
+      <div class="bg-slate-800/90 border border-teal-900 rounded-2xl p-5"><p class="text-slate-400 text-sm">My Meetings</p><p id="meetingCount" class="text-3xl font-bold mt-2">0</p><p class="text-slate-400 text-xs mt-1">Saved meeting sessions</p></div>
+      <div class="bg-slate-800/90 border border-teal-900 rounded-2xl p-5"><p class="text-slate-400 text-sm">Quick Start</p><p class="font-semibold mt-2">Camera + Microphone</p><button onclick="dashboardStartMeeting()" class="mt-3 bg-green-600 px-4 py-2 rounded-lg text-sm">Open Meeting Workspace</button></div>
     </div>
     <div class="grid lg:grid-cols-2 gap-6">
-      <section class="bg-slate-800/90 border border-slate-700 rounded-2xl p-5">
+      <section class="bg-slate-800/90 border border-teal-900 rounded-2xl p-5">
         <div class="flex items-center justify-between mb-4"><h2 class="text-xl font-bold">Meeting History</h2><button onclick="loadDashboardData()" class="text-blue-300 text-sm">Refresh</button></div>
         <div class="overflow-x-auto"><table class="w-full text-sm text-left"><thead class="text-slate-400 border-b border-slate-700"><tr><th class="py-3 pr-3">Room ID</th><th class="py-3 pr-3">Started</th><th class="py-3">Duration</th></tr></thead><tbody id="meetingHistoryRows"><tr><td colspan="3" class="py-4 text-slate-400">No meetings yet.</td></tr></tbody></table></div>
       </section>
-      <section id="dashboardUsersCard" class="hidden bg-slate-800/90 border border-slate-700 rounded-2xl p-5">
+      <section id="dashboardUsersCard" class="hidden bg-slate-800/90 border border-teal-900 rounded-2xl p-5">
         <div class="flex items-center justify-between mb-4"><h2 class="text-xl font-bold">Registered Users</h2><span id="dashboardUsersCount" class="text-purple-300 text-sm"></span></div>
         <div class="overflow-x-auto"><table class="w-full text-sm text-left"><thead class="text-slate-400 border-b border-slate-700"><tr><th class="py-3 pr-3">Name</th><th class="py-3 pr-3">Username</th><th class="py-3">Registered At</th></tr></thead><tbody id="dashboardUsersRows"></tbody></table></div>
         <p class="text-xs text-slate-500 mt-3">Only visible to the administrator.</p>
@@ -102,9 +102,9 @@ HTML = r"""
     </div>
   </div>
 </div>
-<div id="meetingWorkspace" class="hidden w-full h-screen flex">
+<div id="meetingWorkspace" class="hidden w-full min-h-screen flex flex-col lg:flex-row">
 
-<aside class="w-56 bg-slate-800 flex flex-col justify-between">
+<aside class="w-full lg:w-56 shrink-0 bg-gradient-to-b from-teal-950 to-slate-900 border-b lg:border-b-0 lg:border-r border-teal-800 flex flex-row lg:flex-col justify-between">
 <div>
 <div class="p-6 border-b border-slate-700">
 <h2 class="text-xl font-bold">AI Workspace</h2>
@@ -120,14 +120,14 @@ HTML = r"""
 </div>
 </aside>
 
-<main class="flex-1 flex flex-col min-w-0">
+<main class="flex-1 flex flex-col min-w-0 w-full">
 
-<header class="p-5 bg-slate-800 border-b border-slate-700 flex justify-between">
+<header class="p-4 sm:p-5 bg-teal-950/80 border-b border-teal-800 flex flex-wrap gap-2 justify-between">
 <h2 class="font-semibold">Active Meeting</h2>
 <span id="statusText">Standby</span>
 </header>
 
-<div class="grid grid-cols-4 gap-2 p-4 bg-slate-800">
+<div class="grid grid-cols-2 sm:grid-cols-4 gap-2 p-3 sm:p-4 bg-slate-900 border-b border-teal-900">
 <div class="bg-slate-700 p-3 rounded">
 <p class="text-xs">Transcription</p>
 <p id="statTrans" class="text-green-400">Ready</p>
@@ -146,18 +146,18 @@ HTML = r"""
 </div>
 </div>
 
-<div class="flex-1 flex overflow-hidden">
+<div class="flex flex-col xl:flex-row min-w-0">
 
-<div class="w-1/2 flex flex-col border-r border-slate-700 min-w-0">
-<div id="videoGrid" class="flex-1 bg-black grid grid-cols-1 md:grid-cols-2 gap-2 p-2 overflow-y-auto">
-<video id="localVideo" class="w-full h-64 object-cover rounded bg-slate-800" autoplay muted playsinline></video>
+<div class="w-full xl:w-1/2 flex flex-col border-b xl:border-b-0 xl:border-r border-slate-700 min-w-0">
+<div id="videoGrid" class="min-h-[240px] sm:min-h-[320px] bg-zinc-950 grid grid-cols-1 sm:grid-cols-2 gap-2 p-2 overflow-y-auto">
+<video id="localVideo" class="w-full aspect-video max-h-[420px] object-cover rounded bg-slate-800" autoplay muted playsinline></video>
 </div>
 
-<div class="p-3 bg-slate-800 flex flex-col gap-3">
+<div class="p-3 bg-teal-950/60 border-t border-teal-900 flex flex-col gap-3">
 <div class="flex gap-2">
 <input id="inviteLink" placeholder="Enter Peer ID" class="flex-1 bg-slate-900 rounded px-3 py-2 text-sm min-w-0">
-<button onclick="joinMeeting()" class="bg-blue-600 px-3 py-2 rounded text-sm">Call Peer</button>
-<button onclick="startMeeting()" class="bg-green-600 px-3 py-2 rounded text-sm">Start Cam</button>
+<button onclick="joinMeeting()" class="bg-teal-600 hover:bg-teal-700 px-3 py-2 rounded text-sm">Call Peer</button>
+<button onclick="startMeeting()" class="bg-emerald-600 hover:bg-emerald-700 px-3 py-2 rounded text-sm">Start Cam</button>
 </div>
 <div class="flex flex-wrap gap-2">
 <button onclick="toggleAudio()" id="btnMic" class="bg-slate-700 p-2 rounded text-xs">Mic On</button>
@@ -178,12 +178,28 @@ HTML = r"""
 <button onclick="shareTranscript()" class="bg-purple-600 hover:bg-purple-700 text-white px-3 py-2 rounded text-xs">Share Transcript</button>
 </div>
 <div id="transcriptionMessage" class="text-xs text-slate-300">Transcription stopped</div>
+<div class="mt-2 rounded-xl border border-indigo-500/40 bg-indigo-950/50 p-3">
+  <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+    <div>
+      <h3 class="font-semibold text-indigo-200">AI Meeting Assistant</h3>
+      <p class="text-xs text-slate-400">Transcript वरून meeting notes आणि summary तयार करा</p>
+    </div>
+    <button onclick="generateMeetingSummary()" class="bg-violet-600 hover:bg-violet-700 px-3 py-2 rounded text-xs font-semibold">Generate AI Summary</button>
+  </div>
+  <div class="flex flex-wrap gap-2 mb-3">
+    <button onclick="showAISection('aiDecisions')" class="bg-green-700 hover:bg-green-800 px-3 py-2 rounded text-xs">Decisions</button>
+    <button onclick="showAISection('aiActions')" class="bg-orange-700 hover:bg-orange-800 px-3 py-2 rounded text-xs">Action Items</button>
+    <button onclick="showAISection('aiQuestions')" class="bg-rose-700 hover:bg-rose-800 px-3 py-2 rounded text-xs">Questions & Deadlines</button>
+  </div>
+  <div id="aiSummaryOutput" class="hidden whitespace-pre-wrap rounded-lg bg-slate-900 p-3 text-sm text-slate-100"></div>
+  <p id="aiSummaryStatus" class="text-xs text-slate-400">Start transcription and speak to build meeting notes.</p>
+</div>
 </div>
 </div>
 
-<div class="w-1/2 flex flex-col bg-white text-slate-900 min-w-0">
+<div class="w-full xl:w-1/2 flex flex-col bg-white text-slate-900 min-w-0 min-h-[500px]">
 
-<div class="h-1/2 flex flex-col border-b">
+<div class="min-h-[300px] flex flex-col border-b">
 <div class="p-3 bg-slate-100 flex items-center justify-between gap-2">
 <h3 class="font-bold text-sm">Live Transcript</h3>
 <span class="text-xs text-slate-500">Transcript appears below</span>
@@ -191,7 +207,7 @@ HTML = r"""
 <div id="transcriptBox" class="flex-1 overflow-y-auto p-4 space-y-3 text-sm font-mono bg-slate-50"></div>
 </div>
 
-<div class="h-1/2 flex flex-col overflow-y-auto">
+<div class="min-h-[300px] flex flex-col overflow-y-auto">
 <div class="p-3 bg-blue-50 font-bold text-blue-800 text-sm">AI Meeting Insights</div>
 <div class="p-4 space-y-4 text-sm">
 <div>
@@ -450,7 +466,7 @@ function setupCallEvents(call) {
             videoEl.controls = true;
             videoEl.muted = false; // Remote audio must NOT be muted
             videoEl.volume = 1;
-            videoEl.className = "w-full h-64 object-cover rounded bg-slate-800";
+            videoEl.className = "w-full aspect-video max-h-[420px] object-cover rounded bg-slate-800";
             document.getElementById('videoGrid').appendChild(videoEl);
         }
 
@@ -680,7 +696,40 @@ function appendTranscript(speaker, text) {
     box.scrollTop = box.scrollHeight;
 }
 
-function processAIInsights(text) {
+
+
+function getTranscriptText() {
+    return Array.from(document.querySelectorAll("#transcriptBox p"))
+        .map(p => p.innerText.trim()).filter(Boolean).join("\\n");
+}
+
+function generateMeetingSummary() {
+    const transcript = getTranscriptText();
+    const output = document.getElementById("aiSummaryOutput");
+    const status = document.getElementById("aiSummaryStatus");
+    if (!transcript) {
+        status.textContent = "Transcript रिकामा आहे. आधी Start Transcription करून बोला.";
+        output.classList.add("hidden");
+        return;
+    }
+    const lines = transcript.split("\\n").map(x => x.trim()).filter(Boolean);
+    const summary = lines.slice(-12).join("\\n");
+    output.textContent = "Meeting Summary (Transcript-based)\\n\\n" +
+        "एकूण transcript lines: " + lines.length + "\\n\\n" +
+        "मुख्य चर्चा / अलीकडील संभाषण:\\n" + summary +
+        "\\n\\nDecisions, Action Items आणि Questions उजव्या बाजूच्या AI Meeting Insights मध्ये keyword-based पद्धतीने दिसतील.";
+    output.classList.remove("hidden");
+    status.textContent = "Summary तयार झाली. ही transcript-based summary आहे; advanced AI summary साठी AI API जोडावी लागेल.";
+}
+
+function showAISection(listId) {
+    const section = document.getElementById(listId);
+    if (!section) return;
+    section.scrollIntoView({behavior: "smooth", block: "center"});
+    section.classList.add("bg-yellow-100", "rounded", "p-2");
+    setTimeout(() => section.classList.remove("bg-yellow-100", "rounded", "p-2"), 1800);
+}
+\nfunction processAIInsights(text) {
     const lower = text.toLowerCase();
 
     const isDecision = /(decided|agree|approved|confirmed|finalized)/i.test(lower);
