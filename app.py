@@ -171,10 +171,22 @@ HTML = r"""
 <div class="w-1/2 flex flex-col bg-white text-slate-900 min-w-0">
 
 <div class="h-1/2 flex flex-col border-b">
-<div class="p-3 bg-slate-100 flex justify-between">
+<div class="p-3 bg-slate-100 flex flex-wrap items-center justify-between gap-2">
 <h3 class="font-bold text-sm">Live Transcript</h3>
-<button onclick="exportToTXT()" class="text-blue-700 text-xs">Export TXT</button>
+<div class="flex flex-wrap items-center gap-2">
+<label for="transcriptionLanguage" class="text-xs">Language</label>
+<select id="transcriptionLanguage" onchange="changeTranscriptionLanguage()" class="border rounded px-2 py-1 text-xs bg-white">
+<option value="en-US">English</option>
+<option value="mr-IN">मराठी (Marathi)</option>
+<option value="hi-IN">हिंदी (Hindi)</option>
+</select>
+<button onclick="startTranscription()" class="bg-green-600 text-white px-3 py-1 rounded text-xs">Start Transcription</button>
+<button onclick="stopTranscription()" class="bg-red-600 text-white px-3 py-1 rounded text-xs">Stop</button>
+<button onclick="saveTranscript()" class="bg-blue-600 text-white px-3 py-1 rounded text-xs">Save</button>
+<button onclick="shareTranscript()" class="bg-purple-600 text-white px-3 py-1 rounded text-xs">Share</button>
 </div>
+</div>
+<div id="transcriptionMessage" class="px-3 py-1 text-xs text-slate-500 bg-slate-50">Transcription stopped</div>
 <div id="transcriptBox" class="flex-1 overflow-y-auto p-4 space-y-3 text-sm font-mono bg-slate-50"></div>
 </div>
 
@@ -537,45 +549,120 @@ async function endMeeting() {
 }
 
 function startAI_Transcription() {
-    const SpeechRecognition = window.SpeechRecognition ||
-                             window.webkitSpeechRecognition;
+    startTranscription();
+}
 
+function startTranscription() {
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SpeechRecognition) {
-        alert("Speech Recognition not supported. Use Chrome or Edge.");
+        alert("Speech Recognition is not supported. Please use Chrome or Edge.");
+        return;
+    }
+    if (isRecording && recognition) {
+        document.getElementById("transcriptionMessage").textContent = "Transcription is already running.";
         return;
     }
 
     recognition = new SpeechRecognition();
     recognition.continuous = true;
     recognition.interimResults = false;
-    recognition.lang = 'en-US';
+    recognition.lang = document.getElementById("transcriptionLanguage").value || "en-US";
 
     recognition.onresult = event => {
         for (let i = event.resultIndex; i < event.results.length; i++) {
             if (event.results[i].isFinal) {
-                const text = event.results[i][0].transcript;
-                const user = sessionStorage.getItem('activeUser') || 'You';
-
-                appendTranscript(user, text);
-                document.getElementById('statSpeaker').textContent = user;
-                document.getElementById('statTrans').textContent = "Active";
-                processAIInsights(text);
+                const transcriptText = event.results[i][0].transcript.trim();
+                const user = sessionStorage.getItem("activeUser") || "You";
+                if (!transcriptText) continue;
+                appendTranscript(user, transcriptText);
+                document.getElementById("statSpeaker").textContent = user;
+                document.getElementById("statTrans").textContent = "Active";
+                processAIInsights(transcriptText);
             }
         }
     };
-
     recognition.onerror = event => {
         console.error("Speech recognition error:", event.error);
+        document.getElementById("transcriptionMessage").textContent = "Recognition issue: " + event.error;
     };
-
     recognition.onend = () => {
         if (isRecording) {
             try { recognition.start(); } catch (e) {}
+        } else {
+            document.getElementById("transcriptionMessage").textContent = "Transcription stopped.";
         }
     };
 
     isRecording = true;
-    recognition.start();
+    try {
+        recognition.start();
+        document.getElementById("transcriptionMessage").textContent =
+            "Listening in " + document.getElementById("transcriptionLanguage").selectedOptions[0].text + "…";
+        document.getElementById("statTrans").textContent = "Active";
+    } catch (e) {
+        isRecording = false;
+        alert("Could not start transcription. Please try again.");
+    }
+}
+
+function stopTranscription() {
+    isRecording = false;
+    if (recognition) {
+        try { recognition.stop(); } catch (e) {}
+    }
+    document.getElementById("statTrans").textContent = "Stopped";
+    document.getElementById("transcriptionMessage").textContent = "Transcription stopped.";
+}
+
+function changeTranscriptionLanguage() {
+    const selected = document.getElementById("transcriptionLanguage").value;
+    if (isRecording) {
+        stopTranscription();
+        startTranscription();
+    }
+    document.getElementById("transcriptionMessage").textContent =
+        "Language selected: " + document.getElementById("transcriptionLanguage").selectedOptions[0].text;
+}
+
+function getTranscriptText() {
+    const lines = Array.from(document.querySelectorAll("#transcriptBox p")).map(p => p.innerText);
+    return "=== AI MEETING TRANSCRIPT ===\nLanguage: " +
+        document.getElementById("transcriptionLanguage").selectedOptions[0].text +
+        "\n\n" + lines.join("\n");
+}
+
+function saveTranscript() {
+    const output = getTranscriptText();
+    if (!document.querySelector("#transcriptBox p")) {
+        alert("Transcript is empty. Start transcription and speak first.");
+        return;
+    }
+    const blob = new Blob([output], {type: "text/plain;charset=utf-8"});
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "Transcript_" + Date.now() + ".txt";
+    a.click();
+    URL.revokeObjectURL(a.href);
+}
+
+async function shareTranscript() {
+    const output = getTranscriptText();
+    if (!document.querySelector("#transcriptBox p")) {
+        alert("Transcript is empty. Start transcription and speak first.");
+        return;
+    }
+    try {
+        if (navigator.share) {
+            await navigator.share({title: "AI Meeting Transcript", text: output});
+        } else if (navigator.clipboard) {
+            await navigator.clipboard.writeText(output);
+            alert("Transcript copied to clipboard. You can paste and share it.");
+        } else {
+            alert("Sharing is not supported in this browser. Use Save to download transcript.");
+        }
+    } catch (e) {
+        if (e.name !== "AbortError") console.error("Share failed", e);
+    }
 }
 
 function appendTranscript(speaker, text) {
