@@ -52,6 +52,28 @@ def init_db():
         )""")
         conn.execute("CREATE INDEX IF NOT EXISTS idx_chat_room_id ON chat_messages(room_id, id)")
         conn.execute("CREATE INDEX IF NOT EXISTS idx_transcript_room_id ON transcript_entries(room_id, id)")
+        conn.execute("""CREATE TABLE IF NOT EXISTS contacts (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            user_id INTEGER NOT NULL,
+            name TEXT NOT NULL,
+            phone TEXT NOT NULL,
+            created_at TEXT NOT NULL,
+            UNIQUE(user_id, phone),
+            FOREIGN KEY(user_id) REFERENCES users(id)
+        )""")
+        conn.execute("""CREATE TABLE IF NOT EXISTS scheduled_invites (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            user_id INTEGER NOT NULL,
+            meeting_nickname TEXT NOT NULL,
+            room_id TEXT NOT NULL,
+            phone_numbers TEXT NOT NULL,
+            scheduled_at TEXT NOT NULL,
+            created_at TEXT NOT NULL,
+            FOREIGN KEY(user_id) REFERENCES users(id)
+        )""")
+        meeting_columns = [row[1] for row in conn.execute("PRAGMA table_info(meetings)").fetchall()]
+        if "nickname" not in meeting_columns:
+            conn.execute("ALTER TABLE meetings ADD COLUMN nickname TEXT NOT NULL DEFAULT ''")
         admin_name = os.environ.get("ADMIN_USERNAME", "admin")
         admin_email = os.environ.get("ADMIN_EMAIL", "admin@meeting.local")
         admin_password = os.environ.get("ADMIN_PASSWORD", "Admin@123")
@@ -107,10 +129,35 @@ HTML = r"""
       <div class="bg-slate-800/90 border border-slate-700 rounded-2xl p-5"><p class="text-slate-400 text-sm">My Meetings</p><p id="meetingCount" class="text-3xl font-bold mt-2">0</p><p class="text-slate-400 text-xs mt-1">Saved meeting sessions</p></div>
       <div class="bg-slate-800/90 border border-slate-700 rounded-2xl p-5"><p class="text-slate-400 text-sm">Quick Start</p><p class="font-semibold mt-2">Camera + Microphone</p><button onclick="dashboardStartMeeting()" class="mt-3 bg-green-600 px-4 py-2 rounded-lg text-sm">Open Meeting Workspace</button></div>
     </div>
+    <section class="bg-slate-800/90 border border-slate-700 rounded-2xl p-5 mb-6">
+      <div class="flex flex-wrap items-center justify-between gap-3 mb-4"><h2 class="text-xl font-bold">Contacts & Invitations</h2><span class="text-xs text-slate-400">Save contacts and invite through WhatsApp</span></div>
+      <div class="grid md:grid-cols-2 gap-4">
+        <div>
+          <label class="block text-sm text-slate-300 mb-1">Search Contact</label>
+          <input id="contactSearch" onfocus="showContactResults()" oninput="renderContactResults()" placeholder="Click or type name / mobile number" class="w-full rounded-xl bg-slate-900 border border-slate-600 px-4 py-3 text-white">
+          <div id="contactResults" class="hidden mt-2 max-h-48 overflow-y-auto rounded-xl border border-slate-600 bg-slate-900 p-2"></div>
+          <div class="grid grid-cols-2 gap-2 mt-3"><input id="newContactName" placeholder="Contact name" class="min-w-0 rounded-lg bg-slate-900 border border-slate-600 px-3 py-2"><input id="newContactPhone" placeholder="Mobile number" inputmode="tel" class="min-w-0 rounded-lg bg-slate-900 border border-slate-600 px-3 py-2"></div>
+          <button onclick="saveContact()" class="mt-2 bg-blue-600 hover:bg-blue-700 px-4 py-2 rounded-lg text-sm font-semibold">＋ Save Contact</button>
+          <div id="contactStatus" class="text-xs text-slate-400 mt-2"></div>
+        </div>
+        <div>
+          <label class="block text-sm text-slate-300 mb-1">Meeting Nickname</label>
+          <input id="meetingNickname" maxlength="80" placeholder="e.g. Project Meeting / Online Class" class="w-full rounded-xl bg-slate-900 border border-slate-600 px-4 py-3">
+          <p class="text-xs text-slate-400 mt-2">हे नाव Meeting History मध्ये दिसेल.</p>
+          <div class="grid grid-cols-2 gap-2 mt-4">
+            <button onclick="inviteSelected('single')" class="bg-indigo-600 hover:bg-indigo-700 rounded-lg px-3 py-2 text-sm">Single Invite</button>
+            <button onclick="inviteSelected('group')" class="bg-indigo-600 hover:bg-indigo-700 rounded-lg px-3 py-2 text-sm">Group Invite</button>
+            <button onclick="inviteSelected('direct')" class="bg-green-600 hover:bg-green-700 rounded-lg px-3 py-2 text-sm">Direct WhatsApp</button>
+            <button onclick="scheduleSelectedInvite()" class="bg-amber-600 hover:bg-amber-700 rounded-lg px-3 py-2 text-sm">Schedule Invite</button>
+          </div>
+          <p class="text-xs text-slate-400 mt-2">Invite करण्यासाठी Search Contact मधून एक किंवा अधिक contacts निवडा.</p>
+        </div>
+      </div>
+    </section>
     <div class="grid lg:grid-cols-2 gap-6">
       <section class="bg-slate-800/90 border border-slate-700 rounded-2xl p-5">
         <div class="flex items-center justify-between mb-4"><h2 class="text-xl font-bold">Meeting History</h2><button onclick="loadDashboardData()" class="text-blue-300 text-sm">Refresh</button></div>
-        <div class="overflow-x-auto"><table class="w-full text-sm text-left"><thead class="text-slate-400 border-b border-slate-700"><tr><th class="py-3 pr-3">Room ID</th><th class="py-3 pr-3">Started</th><th class="py-3">Duration</th></tr></thead><tbody id="meetingHistoryRows"><tr><td colspan="3" class="py-4 text-slate-400">No meetings yet.</td></tr></tbody></table></div>
+        <div class="overflow-x-auto"><table class="w-full text-sm text-left"><thead class="text-slate-400 border-b border-slate-700"><tr><th class="py-3 pr-3">Meeting Name</th><th class="py-3 pr-3">Room ID</th><th class="py-3 pr-3">Started</th><th class="py-3">Duration</th></tr></thead><tbody id="meetingHistoryRows"><tr><td colspan="4" class="py-4 text-slate-400">No meetings yet.</td></tr></tbody></table></div>
       </section>
       <section id="dashboardUsersCard" class="hidden bg-slate-800/90 border border-slate-700 rounded-2xl p-5">
         <div class="flex items-center justify-between mb-4"><h2 class="text-xl font-bold">Registered Users</h2><span id="dashboardUsersCount" class="text-purple-300 text-sm"></span></div>
@@ -286,8 +333,10 @@ function enterApp(user) {
     }
     initPeerJS();
     loadDashboardData(user.is_admin);
+    loadContacts();
 }
 function dashboardStartMeeting() {
+    pendingMeetingNickname = document.getElementById("meetingNickname")?.value.trim() || "";
     document.getElementById("dashboardPanel").classList.add("hidden");
     document.getElementById("meetingWorkspace").classList.remove("hidden");
     startMeeting();
@@ -305,10 +354,10 @@ async function loadDashboardData(isAdmin) {
             document.getElementById("meetingCount").textContent = data.meetings.length;
             const rows = document.getElementById("meetingHistoryRows");
             rows.innerHTML = "";
-            if (!data.meetings.length) rows.innerHTML = '<tr><td colspan="3" class="py-4 text-slate-400">No meetings yet. Click Start Meeting.</td></tr>';
+            if (!data.meetings.length) rows.innerHTML = '<tr><td colspan="4" class="py-4 text-slate-400">No meetings yet. Click Start Meeting.</td></tr>';
             data.meetings.forEach(m => {
                 const tr = document.createElement("tr"); tr.className = "border-b border-slate-700";
-                [m.room_id, m.started_at, formatDuration(m.duration_seconds)].forEach(v => {
+                [m.nickname || "Untitled Meeting", m.room_id, m.started_at, formatDuration(m.duration_seconds)].forEach(v => {
                     const td = document.createElement("td"); td.className = "py-3 pr-3"; td.textContent = v; tr.appendChild(td);
                 });
                 rows.appendChild(tr);
@@ -331,6 +380,73 @@ async function loadDashboardData(isAdmin) {
         }
     } catch (e) { console.error("Dashboard load failed", e); }
 }
+async function loadContacts() {
+    try { const r = await fetch("/api/contacts"); if (r.ok) { const d = await r.json(); savedContacts = d.contacts || []; renderContactResults(); } }
+    catch (e) { console.error("Contacts load failed", e); }
+}
+function showContactResults() { document.getElementById("contactResults").classList.remove("hidden"); renderContactResults(); }
+function renderContactResults() {
+    const box = document.getElementById("contactResults"); if (!box) return;
+    const q = (document.getElementById("contactSearch")?.value || "").trim().toLowerCase();
+    const matches = savedContacts.filter(c => !q || c.name.toLowerCase().includes(q) || c.phone.includes(q));
+    box.innerHTML = "";
+    if (!matches.length) { box.innerHTML = '<p class="text-sm text-slate-400 p-2">No contacts found. Add a contact below.</p>'; return; }
+    matches.forEach(c => {
+        const row = document.createElement("label"); row.className = "flex items-center gap-3 p-2 rounded-lg hover:bg-slate-800 cursor-pointer";
+        const cb = document.createElement("input"); cb.type = "checkbox"; cb.checked = selectedContactIds.has(c.id); cb.onchange = () => { cb.checked ? selectedContactIds.add(c.id) : selectedContactIds.delete(c.id); };
+        const info = document.createElement("span"); info.className = "flex-1 text-sm"; info.textContent = c.name + " — " + c.phone;
+        const del = document.createElement("button"); del.type = "button"; del.className = "text-red-400 text-xs"; del.textContent = "Delete"; del.onclick = (e) => { e.preventDefault(); e.stopPropagation(); deleteContact(c.id); };
+        row.append(cb, info, del); box.appendChild(row);
+    });
+}
+async function saveContact() {
+    const name = document.getElementById("newContactName").value.trim();
+    const phone = document.getElementById("newContactPhone").value.trim();
+    const status = document.getElementById("contactStatus");
+    if (!name || !phone) { status.textContent = "Name आणि mobile number भरा."; return; }
+    const r = await fetch("/api/contacts", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({name, phone})});
+    const d = await r.json(); status.textContent = d.error || "Contact saved.";
+    if (r.ok) { document.getElementById("newContactName").value=""; document.getElementById("newContactPhone").value=""; await loadContacts(); showContactResults(); }
+}
+async function deleteContact(id) {
+    if (!confirm("Delete this contact?")) return;
+    const r = await fetch("/api/contacts/" + id, {method:"DELETE"});
+    if (r.ok) { selectedContactIds.delete(id); await loadContacts(); }
+}
+function chosenContacts() { return savedContacts.filter(c => selectedContactIds.has(c.id)); }
+function getInviteLink() {
+    const room = document.getElementById("dashRoomId").textContent.trim();
+    if (!room || room === "Connecting…") return "";
+    return location.origin + "/?room=" + encodeURIComponent(room);
+}
+function inviteMessage() {
+    const nickname = document.getElementById("meetingNickname").value.trim() || "Meeting";
+    return "You are invited to " + nickname + ". Join using this meeting ID: " + document.getElementById("dashRoomId").textContent.trim() + "\nOpen platform: " + getInviteLink();
+}
+function inviteSelected(mode) {
+    const contacts = chosenContacts();
+    if (!contacts.length) return alert("Search Contact मधून contact निवडा.");
+    if (mode === "single" && contacts.length !== 1) return alert("Single Invite साठी एकच contact निवडा.");
+    const msg = encodeURIComponent(inviteMessage());
+    if (mode === "group") { window.open("https://wa.me/?text=" + msg, "_blank"); alert("Group Invite: WhatsApp मध्ये group निवडा आणि message पाठवा."); return; }
+    const c = contacts[0];
+    const phone = c.phone.replace(/\D/g, "");
+    if (!phone) return alert("Invalid mobile number.");
+    window.open("https://wa.me/" + phone + "?text=" + msg, "_blank");
+}
+async function scheduleSelectedInvite() {
+    const contacts = chosenContacts();
+    if (!contacts.length) return alert("Schedule Invite साठी contacts निवडा.");
+    const when = prompt("Schedule date and time (YYYY-MM-DDTHH:MM):");
+    if (!when) return;
+    const dt = new Date(when);
+    if (Number.isNaN(dt.getTime()) || dt <= new Date()) return alert("Future date and time निवडा.");
+    const r = await fetch("/api/invites/schedule", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({nickname:document.getElementById("meetingNickname").value.trim() || "Meeting", room_id:document.getElementById("dashRoomId").textContent.trim(), phones:contacts.map(c=>c.phone), scheduled_at:dt.toISOString()})});
+    const d = await r.json();
+    if (!r.ok) return alert(d.error || "Could not schedule invite.");
+    alert("Invite reminder saved for " + dt.toLocaleString() + ". त्या वेळी WhatsApp उघडून message पाठवावा लागेल.");
+}
+
 function formatDuration(total) {
     total = Number(total || 0);
     const mins = Math.floor(total / 60), secs = total % 60;
@@ -374,11 +490,14 @@ let transcriptPollTimer = null;
 let lastChatId = 0;
 let lastTranscriptId = 0;
 let transcriptSyncBusy = false;
+let pendingMeetingNickname = "";
+let savedContacts = [];
+let selectedContactIds = new Set();
 
 async function createMeetingHistory() {
     if (activeMeetingRecord) return;
     try {
-        const response = await fetch("/api/meetings/start", {method: "POST"});
+        const response = await fetch("/api/meetings/start", {method: "POST", headers: {"Content-Type":"application/json"}, body: JSON.stringify({nickname: pendingMeetingNickname})});
         const data = await response.json();
         if (response.ok) {
             activeMeetingRecord = data.meeting_id;
@@ -934,10 +1053,12 @@ def meeting_start():
     user_id = session.get("user_id")
     if not user_id:
         return jsonify(error="Login required."), 401
+    data = request.get_json(silent=True) or {}
+    nickname = str(data.get("nickname", "")).strip()[:80] or "Untitled Meeting"
     room_id = "Room-" + datetime.now().strftime("%Y%m%d-%H%M%S") + "-" + str(user_id)
     with get_db() as conn:
-        cur = conn.execute("INSERT INTO meetings(user_id,room_id,started_at) VALUES(?,?,?)",
-                           (user_id, room_id, datetime.now().strftime("%Y-%m-%d %H:%M:%S")))
+        cur = conn.execute("INSERT INTO meetings(user_id,room_id,started_at,nickname) VALUES(?,?,?,?)",
+                           (user_id, room_id, datetime.now().strftime("%Y-%m-%d %H:%M:%S"), nickname))
         meeting_id = cur.lastrowid
     return jsonify(meeting_id=meeting_id, room_id=room_id)
 
@@ -963,9 +1084,75 @@ def meeting_history():
     if not user_id:
         return jsonify(error="Login required."), 401
     with get_db() as conn:
-        rows = conn.execute("SELECT room_id,started_at,duration_seconds FROM meetings WHERE user_id=? ORDER BY id DESC LIMIT 50",
+        rows = conn.execute("SELECT room_id,nickname,started_at,duration_seconds FROM meetings WHERE user_id=? ORDER BY id DESC LIMIT 50",
                             (user_id,)).fetchall()
     return jsonify(meetings=[dict(row) for row in rows])
+
+@app.get("/api/contacts")
+def contacts_list():
+    user_id = session.get("user_id")
+    if not user_id:
+        return jsonify(error="Login required."), 401
+    with get_db() as conn:
+        rows = conn.execute("SELECT id,name,phone FROM contacts WHERE user_id=? ORDER BY name COLLATE NOCASE", (user_id,)).fetchall()
+    return jsonify(contacts=[dict(row) for row in rows])
+
+@app.post("/api/contacts")
+def contacts_add():
+    user_id = session.get("user_id")
+    if not user_id:
+        return jsonify(error="Login required."), 401
+    data = request.get_json(silent=True) or {}
+    name = str(data.get("name", "")).strip()
+    phone = str(data.get("phone", "")).strip()
+    digits = "".join(ch for ch in phone if ch.isdigit())
+    if not name or len(digits) < 7 or len(digits) > 15:
+        return jsonify(error="Valid name आणि mobile number द्या."), 400
+    try:
+        with get_db() as conn:
+            cur = conn.execute("INSERT INTO contacts(user_id,name,phone,created_at) VALUES(?,?,?,?)",
+                               (user_id, name, phone, datetime.now().strftime("%Y-%m-%d %H:%M:%S")))
+            contact_id = cur.lastrowid
+    except sqlite3.IntegrityError:
+        return jsonify(error="हा mobile number आधीच सेव्ह आहे."), 409
+    return jsonify(id=contact_id, message="Contact saved."), 201
+
+@app.delete("/api/contacts/<int:contact_id>")
+def contacts_delete(contact_id):
+    user_id = session.get("user_id")
+    if not user_id:
+        return jsonify(error="Login required."), 401
+    with get_db() as conn:
+        cur = conn.execute("DELETE FROM contacts WHERE id=? AND user_id=?", (contact_id, user_id))
+    if cur.rowcount == 0:
+        return jsonify(error="Contact not found."), 404
+    return jsonify(message="Contact deleted.")
+
+@app.post("/api/invites/schedule")
+def schedule_invite():
+    user_id = session.get("user_id")
+    if not user_id:
+        return jsonify(error="Login required."), 401
+    data = request.get_json(silent=True) or {}
+    nickname = str(data.get("nickname", "Meeting")).strip()[:80] or "Meeting"
+    room_id = str(data.get("room_id", "")).strip()
+    phones = data.get("phones", [])
+    scheduled_at = str(data.get("scheduled_at", "")).strip()
+    if not room_id or not isinstance(phones, list) or not phones or len(phones) > 100:
+        return jsonify(error="Meeting and at least one contact are required."), 400
+    try:
+        dt = datetime.fromisoformat(scheduled_at.replace("Z", "+00:00"))
+        if dt.timestamp() <= datetime.now().timestamp():
+            raise ValueError()
+    except ValueError:
+        return jsonify(error="Choose a valid future date and time."), 400
+    clean_phones = [str(x).strip()[:30] for x in phones if str(x).strip()]
+    if not clean_phones:
+        return jsonify(error="No valid phone numbers."), 400
+    with get_db() as conn:
+        cur = conn.execute("INSERT INTO scheduled_invites(user_id,meeting_nickname,room_id,phone_numbers,scheduled_at,created_at) VALUES(?,?,?,?,?,?)",
+                           (user_id, nickname, room_id, ",".join(clean_phones), dt.isoformat(), datetime.now().isoformat(timespec="seconds")))
+    return jsonify(id=cur.lastrowid, message="Schedule reminder saved."), 201
 
 @app.post("/api/chat/send")
 def chat_send():
