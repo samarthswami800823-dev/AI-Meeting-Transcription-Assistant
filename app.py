@@ -70,13 +70,20 @@ HTML = r"""
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>AI Meeting & Transcription Platform</title>
+<style>
+  :root { color-scheme: dark; }
+  body { background: #080d1d; }
+  button, a, input, select, textarea { transition: background-color .18s ease, border-color .18s ease, box-shadow .18s ease, transform .18s ease; }
+  button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px solid #818cf8; outline-offset: 2px; }
+  .shadow-2xl { box-shadow: 0 24px 70px rgba(2, 6, 23, .42); }
+</style>
 <script src="https://cdn.tailwindcss.com"></script>
 <script src="https://unpkg.com/peerjs@1.5.1/dist/peerjs.min.js"></script>
 </head>
 
 <body class="bg-slate-900 text-slate-100 font-sans min-h-screen overflow-auto">
 
-<div id="authScreen" class="absolute inset-0 z-50 bg-gradient-to-br from-slate-950 via-slate-900 to-blue-950 flex items-center justify-center p-4">
+<div id="authScreen" class="absolute inset-0 z-50 bg-gradient-to-br from-slate-950 via-slate-900 to-indigo-950 flex items-center justify-center p-4">
 <div class="bg-white text-slate-900 p-8 rounded-2xl shadow-2xl w-full max-w-md">
 <div class="text-center mb-6">
 <div class="text-4xl mb-2">🎙️</div><h1 id="authTitle" class="text-3xl font-bold">Welcome Back</h1>
@@ -89,31 +96,31 @@ HTML = r"""
 </div>
 <input type="text" id="username" placeholder="Username" autocomplete="username" class="w-full border rounded-lg px-4 py-3 mb-3">
 <input type="password" id="password" placeholder="Password (min. 8 characters)" autocomplete="current-password" class="w-full border rounded-lg px-4 py-3 mb-4">
-<button id="authSubmit" onclick="handleAuth()" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 rounded-lg mb-3">Login</button>
+<button id="authSubmit" onclick="handleAuth()" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-3 rounded-lg mb-3">Login</button>
 <p class="text-center text-sm text-slate-600"><span id="authSwitchText">New here?</span>
-<button onclick="toggleAuthMode()" id="authSwitch" class="text-blue-700 font-semibold ml-1">Create account</button></p>
+<button onclick="toggleAuthMode()" id="authSwitch" class="text-indigo-700 font-semibold ml-1">Create account</button></p>
 </div>
 </div>
 
 <div id="mainApp" class="hidden w-full min-h-screen">
-<div id="dashboardPanel" class="min-h-screen bg-gradient-to-br from-slate-950 via-slate-900 to-blue-950 p-5 md:p-8">
+<div id="dashboardPanel" class="min-h-screen bg-gradient-to-br from-slate-950 via-slate-900 to-indigo-950 p-5 md:p-8">
   <div class="max-w-7xl mx-auto">
     <header class="flex flex-wrap items-center justify-between gap-4 mb-8">
-      <div><p class="text-blue-300 text-sm font-semibold">AI MEETING ASSISTANT</p><h1 class="text-3xl md:text-4xl font-bold mt-1">Dashboard</h1><p class="text-slate-400 mt-2">Welcome, <span id="dashWelcome" class="text-white font-semibold"></span></p></div>
-      <div class="flex gap-2"><button onclick="dashboardStartMeeting()" class="bg-blue-600 hover:bg-blue-700 px-5 py-3 rounded-xl font-semibold">＋ Start Meeting</button><button onclick="logout()" class="bg-red-600 hover:bg-red-700 px-4 py-3 rounded-xl">Logout</button></div>
+      <div><p class="text-indigo-300 text-sm font-semibold">AI MEETING ASSISTANT</p><h1 class="text-3xl md:text-4xl font-bold mt-1">Dashboard</h1><p class="text-slate-400 mt-2">Welcome, <span id="dashWelcome" class="text-white font-semibold"></span></p></div>
+      <div class="flex gap-2"><button onclick="dashboardStartMeeting()" class="bg-indigo-600 hover:bg-indigo-700 px-5 py-3 rounded-xl font-semibold">＋ Start Meeting</button><button onclick="logout()" class="bg-red-600 hover:bg-red-700 px-4 py-3 rounded-xl">Logout</button></div>
     </header>
     <div class="grid md:grid-cols-3 gap-4 mb-6">
-      <div class="bg-slate-800/90 border border-slate-700 rounded-2xl p-5"><p class="text-slate-400 text-sm">My Room ID</p><p id="dashRoomId" class="text-blue-300 font-mono break-all mt-2">Connecting…</p><button onclick="copyRoomId()" class="mt-3 text-sm bg-slate-700 px-3 py-2 rounded-lg">Copy Room ID</button></div>
+      <div class="bg-slate-800/90 border border-slate-700 rounded-2xl p-5"><p class="text-slate-400 text-sm">My Room ID</p><p id="dashRoomId" class="text-indigo-300 font-mono break-all mt-2">Connecting…</p><button onclick="copyRoomId()" class="mt-3 text-sm bg-slate-700 px-3 py-2 rounded-lg">Copy Room ID</button></div>
       <div class="bg-slate-800/90 border border-slate-700 rounded-2xl p-5"><p class="text-slate-400 text-sm">My Meetings</p><p id="meetingCount" class="text-3xl font-bold mt-2">0</p><p class="text-slate-400 text-xs mt-1">Saved meeting sessions</p></div>
       <div class="bg-slate-800/90 border border-slate-700 rounded-2xl p-5"><p class="text-slate-400 text-sm">Quick Start</p><p class="font-semibold mt-2">Camera + Microphone</p><button onclick="dashboardStartMeeting()" class="mt-3 bg-green-600 px-4 py-2 rounded-lg text-sm">Open Meeting Workspace</button></div>
     </div>
     <div class="grid lg:grid-cols-2 gap-6">
       <section class="bg-slate-800/90 border border-slate-700 rounded-2xl p-5">
-        <div class="flex items-center justify-between mb-4"><h2 class="text-xl font-bold">Meeting History</h2><button onclick="loadDashboardData()" class="text-blue-300 text-sm">Refresh</button></div>
+        <div class="flex items-center justify-between mb-4"><h2 class="text-xl font-bold">Meeting History</h2><button onclick="loadDashboardData()" class="text-indigo-300 text-sm">Refresh</button></div>
         <div class="overflow-x-auto"><table class="w-full text-sm text-left"><thead class="text-slate-400 border-b border-slate-700"><tr><th class="py-3 pr-3">Room ID</th><th class="py-3 pr-3">Started</th><th class="py-3">Duration</th></tr></thead><tbody id="meetingHistoryRows"><tr><td colspan="3" class="py-4 text-slate-400">No meetings yet.</td></tr></tbody></table></div>
       </section>
       <section id="dashboardUsersCard" class="hidden bg-slate-800/90 border border-slate-700 rounded-2xl p-5">
-        <div class="flex items-center justify-between mb-4"><h2 class="text-xl font-bold">Registered Users</h2><span id="dashboardUsersCount" class="text-purple-300 text-sm"></span></div>
+        <div class="flex items-center justify-between mb-4"><h2 class="text-xl font-bold">Registered Users</h2><span id="dashboardUsersCount" class="text-violet-300 text-sm"></span></div>
         <div class="overflow-x-auto"><table class="w-full text-sm text-left"><thead class="text-slate-400 border-b border-slate-700"><tr><th class="py-3 pr-3">Name</th><th class="py-3 pr-3">Username</th><th class="py-3">Registered At</th></tr></thead><tbody id="dashboardUsersRows"></tbody></table></div>
         <p class="text-xs text-slate-500 mt-3">Only visible to the administrator.</p>
       </section>
@@ -128,8 +135,8 @@ HTML = r"""
 <h2 class="text-xl font-bold">AI Workspace</h2>
 </div>
 <nav class="p-4">
-<button class="bg-blue-600/20 text-blue-400 px-4 py-2 rounded mb-3">Live Workspace</button>
-<button id="usersBtn" onclick="showRegisteredUsers()" class="hidden bg-purple-600 px-4 py-2 rounded text-sm">Registered Users (Admin)</button>
+<button class="bg-indigo-600/20 text-indigo-300 px-4 py-2 rounded mb-3">Live Workspace</button>
+<button id="usersBtn" onclick="showRegisteredUsers()" class="hidden bg-violet-600 px-4 py-2 rounded text-sm">Registered Users (Admin)</button>
 </nav>
 </div>
 <div class="p-4 border-t border-slate-700">
@@ -160,7 +167,7 @@ HTML = r"""
 </div>
 <div class="bg-slate-700 p-3 rounded">
 <p class="text-xs">My Room ID</p>
-<p id="myPeerId" class="text-blue-400 text-xs break-all">Generating...</p>
+<p id="myPeerId" class="text-indigo-300 text-xs break-all">Generating...</p>
 </div>
 </div>
 
@@ -174,7 +181,7 @@ HTML = r"""
 <div class="p-3 bg-slate-800 flex flex-col gap-3">
 <div class="flex gap-2">
 <input id="inviteLink" placeholder="Enter Peer ID" class="flex-1 bg-slate-900 rounded px-3 py-2 text-sm min-w-0">
-<button onclick="joinMeeting()" class="bg-blue-600 px-3 py-2 rounded text-sm">Call Peer</button>
+<button onclick="joinMeeting()" class="bg-indigo-600 px-3 py-2 rounded text-sm">Call Peer</button>
 <button onclick="startMeeting()" class="bg-green-600 px-3 py-2 rounded text-sm">Start Cam</button>
 </div>
 <div class="flex flex-wrap gap-2">
@@ -191,8 +198,8 @@ HTML = r"""
 </select>
 <button onclick="startTranscription()" class="bg-green-600 hover:bg-green-700 text-white px-3 py-2 rounded text-xs">Start Transcription</button>
 <button onclick="stopTranscription()" class="bg-red-600 hover:bg-red-700 text-white px-3 py-2 rounded text-xs">Stop Transcription</button>
-<button onclick="saveTranscript()" class="bg-blue-600 hover:bg-blue-700 text-white px-3 py-2 rounded text-xs">Save Transcript</button>
-<button onclick="shareTranscript()" class="bg-purple-600 hover:bg-purple-700 text-white px-3 py-2 rounded text-xs">Share Transcript</button>
+<button onclick="saveTranscript()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-3 py-2 rounded text-xs">Save Transcript</button>
+<button onclick="shareTranscript()" class="bg-violet-600 hover:bg-violet-700 text-white px-3 py-2 rounded text-xs">Share Transcript</button>
 </div>
 <div id="transcriptionMessage" class="text-xs text-slate-300">Transcription stopped</div>
 </div>
@@ -718,7 +725,7 @@ function appendTranscript(speaker, text) {
     const p = document.createElement('p');
 
     const strong = document.createElement('strong');
-    strong.className = "text-blue-600";
+    strong.className = "text-indigo-600";
     strong.textContent = "[" + speaker + "] ";
 
     p.appendChild(strong);
