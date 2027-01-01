@@ -52,6 +52,15 @@ def init_db():
         )""")
         conn.execute("CREATE INDEX IF NOT EXISTS idx_chat_room_id ON chat_messages(room_id, id)")
         conn.execute("CREATE INDEX IF NOT EXISTS idx_transcript_room_id ON transcript_entries(room_id, id)")
+        conn.execute("""CREATE TABLE IF NOT EXISTS meeting_participants (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            room_id TEXT NOT NULL,
+            user_id INTEGER NOT NULL,
+            joined_at TEXT NOT NULL,
+            last_seen TEXT NOT NULL,
+            UNIQUE(room_id, user_id)
+        )""")
+        conn.execute("CREATE INDEX IF NOT EXISTS idx_participants_room ON meeting_participants(room_id, last_seen)")
         admin_name = os.environ.get("ADMIN_USERNAME", "admin")
         admin_email = os.environ.get("ADMIN_EMAIL", "admin@meeting.local")
         admin_password = os.environ.get("ADMIN_PASSWORD", "Admin@123")
@@ -137,6 +146,7 @@ HTML = r"""
 <nav class="p-4">
 <button class="bg-indigo-600/20 text-indigo-300 px-4 py-2 rounded mb-3">Live Workspace</button>
 <button id="usersBtn" onclick="showRegisteredUsers()" class="hidden bg-violet-600 px-4 py-2 rounded text-sm">Registered Users (Admin)</button>
+<button id="attendanceBtn" onclick="showAttendance()" class="hidden bg-emerald-600 hover:bg-emerald-700 px-4 py-2 rounded text-sm mt-2">Student Attendance</button>
 </nav>
 </div>
 <div class="p-4 border-t border-slate-700">
@@ -242,6 +252,15 @@ HTML = r"""
  </div>
 </div>
 
+<div id="attendanceModal" class="hidden fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4">
+ <div class="bg-white text-slate-900 rounded-2xl w-full max-w-3xl max-h-[85vh] overflow-auto p-6 shadow-2xl">
+  <div class="flex flex-wrap justify-between items-center gap-3 mb-4"><div><h2 class="text-xl font-bold">Student Attendance</h2><p class="text-sm text-slate-500">Live participants in your current meeting</p></div><button onclick="closeAttendance()" class="bg-slate-800 text-white px-4 py-2 rounded-lg">Close</button></div>
+  <div class="flex items-center justify-between mb-3"><span id="attendanceCount" class="font-semibold text-indigo-700">0 participants</span><button onclick="loadAttendance()" class="text-indigo-600 text-sm font-semibold">Refresh</button></div>
+  <div class="overflow-x-auto"><table class="w-full text-sm text-left"><thead class="bg-slate-100"><tr><th class="p-3">#</th><th class="p-3">Student Name</th><th class="p-3">Username</th><th class="p-3">Joined At</th><th class="p-3">Status</th></tr></thead><tbody id="attendanceRows"><tr><td colspan="5" class="p-4 text-slate-500">Start or join a meeting to see attendance.</td></tr></tbody></table></div>
+  <p class="text-xs text-slate-500 mt-3">A participant is shown as active while their browser is connected to the meeting page.</p>
+ </div>
+</div>
+
 <script>
 let authMode = "login";
 function toggleAuthMode() {
@@ -288,6 +307,7 @@ function enterApp(user) {
     document.getElementById("dashWelcome").textContent = user.fullname || user.username;
     if (user.is_admin) {
         document.getElementById("usersBtn").classList.remove("hidden");
+        document.getElementById("attendanceBtn").classList.remove("hidden");
         document.getElementById("dashboardUsersCard").classList.remove("hidden");
     }
     initPeerJS();
@@ -380,6 +400,8 @@ let transcriptPollTimer = null;
 let lastChatId = 0;
 let lastTranscriptId = 0;
 let transcriptSyncBusy = false;
+let attendanceTimer = null;
+let attendanceRoom = "";
 
 async function createMeetingHistory() {
     if (activeMeetingRecord) return;
@@ -744,6 +766,60 @@ function startRoomSync() {
     pollSharedTranscripts();
     chatPollTimer = setInterval(pollChatMessages, 1500);
     transcriptPollTimer = setInterval(pollSharedTranscripts, 1800);
+    startAttendanceSync();
+}
+
+async function sendAttendanceHeartbeat() {
+    if (!activeRoomId) return;
+    try {
+        await fetch("/api/attendance/heartbeat", {
+            method: "POST", headers: {"Content-Type": "application/json"},
+            body: JSON.stringify({room_id: activeRoomId})
+        });
+    } catch (error) { console.error("Attendance heartbeat failed", error); }
+}
+function startAttendanceSync() {
+    if (!activeRoomId) return;
+    if (attendanceTimer) clearInterval(attendanceTimer);
+    attendanceRoom = activeRoomId;
+    sendAttendanceHeartbeat();
+    attendanceTimer = setInterval(() => {
+        if (activeRoomId === attendanceRoom) sendAttendanceHeartbeat();
+    }, 10000);
+}
+async function showAttendance() {
+    if (!currentUser || !currentUser.is_admin) return alert("Teacher/Admin access required.");
+    document.getElementById("attendanceModal").classList.remove("hidden");
+    await loadAttendance();
+}
+function closeAttendance() { document.getElementById("attendanceModal").classList.add("hidden"); }
+async function loadAttendance() {
+    if (!activeRoomId) {
+        document.getElementById("attendanceCount").textContent = "No active room";
+        document.getElementById("attendanceRows").innerHTML = '<tr><td colspan="5" class="p-4 text-slate-500">Start your meeting first. Students can then join using your Peer ID.</td></tr>';
+        return;
+    }
+    try {
+        const response = await fetch("/api/attendance/list?room_id=" + encodeURIComponent(activeRoomId));
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || "Could not load attendance.");
+        document.getElementById("attendanceCount").textContent = data.participants.length + " active participant(s)";
+        const rows = document.getElementById("attendanceRows"); rows.innerHTML = "";
+        if (!data.participants.length) {
+            rows.innerHTML = '<tr><td colspan="5" class="p-4 text-slate-500">No students have joined yet.</td></tr>';
+            return;
+        }
+        data.participants.forEach((person, index) => {
+            const tr = document.createElement("tr"); tr.className = "border-b border-slate-200";
+            [index + 1, person.fullname, person.username, person.joined_at, "Present"].forEach((value, i) => {
+                const td = document.createElement("td"); td.className = "p-3";
+                td.textContent = value;
+                if (i === 4) td.className += " text-emerald-700 font-semibold";
+                tr.appendChild(td);
+            });
+            rows.appendChild(tr);
+        });
+    } catch (error) { alert(error.message); }
 }
 
 async function sendChatMessage() {
@@ -972,6 +1048,41 @@ def meeting_history():
         rows = conn.execute("SELECT room_id,started_at,duration_seconds FROM meetings WHERE user_id=? ORDER BY id DESC LIMIT 50",
                             (user_id,)).fetchall()
     return jsonify(meetings=[dict(row) for row in rows])
+
+@app.post("/api/attendance/heartbeat")
+def attendance_heartbeat():
+    user_id = session.get("user_id")
+    if not user_id:
+        return jsonify(error="Login required."), 401
+    data = request.get_json(silent=True) or {}
+    room_id = str(data.get("room_id", "")).strip()
+    if not room_id or len(room_id) > 200:
+        return jsonify(error="Valid room ID is required."), 400
+    now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    with get_db() as conn:
+        conn.execute("""INSERT INTO meeting_participants(room_id,user_id,joined_at,last_seen)
+            VALUES(?,?,?,?) ON CONFLICT(room_id,user_id) DO UPDATE SET last_seen=excluded.last_seen""",
+            (room_id, user_id, now, now))
+    return jsonify(message="Attendance updated.")
+
+@app.get("/api/attendance/list")
+def attendance_list():
+    user_id = session.get("user_id")
+    if not user_id:
+        return jsonify(error="Login required."), 401
+    with get_db() as conn:
+        teacher = conn.execute("SELECT is_admin FROM users WHERE id=?", (user_id,)).fetchone()
+        if not teacher or not teacher["is_admin"]:
+            return jsonify(error="Teacher/Admin access required."), 403
+        room_id = request.args.get("room_id", "").strip()
+        if not room_id:
+            return jsonify(error="Room ID is required."), 400
+        cutoff = (datetime.now() - __import__("datetime").timedelta(seconds=45)).strftime("%Y-%m-%d %H:%M:%S")
+        rows = conn.execute("""SELECT u.fullname,u.username,p.joined_at
+            FROM meeting_participants p JOIN users u ON u.id=p.user_id
+            WHERE p.room_id=? AND p.user_id != ? AND p.last_seen >= ?
+            ORDER BY p.joined_at ASC""", (room_id, user_id, cutoff)).fetchall()
+    return jsonify(participants=[dict(row) for row in rows])
 
 @app.post("/api/chat/send")
 def chat_send():
