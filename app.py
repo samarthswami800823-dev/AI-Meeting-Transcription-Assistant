@@ -209,23 +209,8 @@ HTML = r"""
 <div id="transcriptBox" class="flex-1 overflow-y-auto p-4 space-y-3 text-sm font-mono bg-slate-50"></div>
 </div>
 
-<div class="h-1/2 flex flex-col overflow-y-auto">
-<div class="p-3 bg-blue-50 font-bold text-blue-800 text-sm">AI Meeting Insights</div>
-<div class="p-4 space-y-4 text-sm">
-<div>
-<h4 class="font-semibold border-b pb-1">Decisions Made</h4>
-<ul id="aiDecisions" class="list-disc pl-5"></ul>
-</div>
-<div>
-<h4 class="font-semibold border-b pb-1">Action Items</h4>
-<ul id="aiActions" class="list-disc pl-5"></ul>
-</div>
-<div>
-<h4 class="font-semibold border-b pb-1">Questions & Deadlines</h4>
-<ul id="aiQuestions" class="list-disc pl-5"></ul>
-</div>
-</div>
-<div class="h-1/3 min-h-0 flex flex-col border-t bg-white text-slate-900">
+<div class="h-1/2 min-h-0 flex flex-col overflow-hidden">
+<div class="h-full min-h-0 flex flex-col border-t bg-white text-slate-900">
   <div class="p-3 bg-indigo-50 text-indigo-800 font-bold text-sm flex justify-between">
     <span>Meeting Chat</span><span id="chatStatus" class="text-xs font-normal">Waiting for room…</span>
   </div>
@@ -622,7 +607,6 @@ function startTranscription() {
                 appendTranscript(user, transcriptText);
                 document.getElementById("statSpeaker").textContent = user;
                 document.getElementById("statTrans").textContent = "Active";
-                processAIInsights(transcriptText);
                 publishTranscript(transcriptText);
             }
         }
@@ -831,7 +815,6 @@ async function pollSharedTranscripts() {
             // The current browser already displayed its own recognition result.
             if (Number(item.user_id) === Number(currentUser && currentUser.id)) return;
             appendTranscript(item.fullname, item.transcript);
-            processAIInsights(item.transcript);
         });
     } catch (error) { console.error("Transcript polling failed", error); }
 }
@@ -842,31 +825,6 @@ document.addEventListener("DOMContentLoaded", () => {
         if (event.key === "Enter") sendChatMessage();
     });
 });
-
-function processAIInsights(text) {
-    const lower = text.toLowerCase();
-
-    const isDecision = /(decided|agree|approved|confirmed|finalized)/i.test(lower);
-    const isAction = /(need to|should|will|task|action item|assign)/i.test(lower);
-    const isQuestion = text.includes('?') ||
-        /(tomorrow|deadline|friday|monday|by next)/i.test(lower);
-
-    if (isDecision) addToSummary('aiDecisions', text, 'bg-green-100');
-    if (isAction) addToSummary('aiActions', text, 'bg-orange-100');
-    if (isQuestion) addToSummary('aiQuestions', text, 'bg-red-100');
-}
-
-function addToSummary(listId, text, highlightClass) {
-    const list = document.getElementById(listId);
-    const li = document.createElement('li');
-    const span = document.createElement('span');
-
-    span.className = highlightClass + " px-1 rounded";
-    span.textContent = text;
-
-    li.appendChild(span);
-    list.appendChild(li);
-}
 
 function startTimer() {
     if (timerInterval) return;
@@ -891,21 +849,6 @@ function exportToTXT() {
 
     document.querySelectorAll('#transcriptBox p').forEach(p => {
         output += p.innerText + "\n";
-    });
-
-    output += "\n--- DECISIONS ---\n";
-    document.querySelectorAll('#aiDecisions li').forEach(li => {
-        output += "- " + li.innerText + "\n";
-    });
-
-    output += "\n--- ACTION ITEMS ---\n";
-    document.querySelectorAll('#aiActions li').forEach(li => {
-        output += "- " + li.innerText + "\n";
-    });
-
-    output += "\n--- QUESTIONS & DEADLINES ---\n";
-    document.querySelectorAll('#aiQuestions li').forEach(li => {
-        output += "- " + li.innerText + "\n";
     });
 
     const blob = new Blob([output], {type: "text/plain"});
