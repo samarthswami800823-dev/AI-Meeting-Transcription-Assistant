@@ -1,4 +1,5 @@
 
+
 import os
 import sqlite3
 from datetime import datetime
@@ -122,6 +123,14 @@ HTML = r"""
       <div class="bg-slate-800/90 border border-slate-700 rounded-2xl p-5"><p class="text-slate-400 text-sm">My Room ID</p><p id="dashRoomId" class="text-indigo-300 font-mono break-all mt-2">Connecting…</p><button onclick="copyRoomId()" class="mt-3 text-sm bg-slate-700 px-3 py-2 rounded-lg">Copy Room ID</button></div>
       <div class="bg-slate-800/90 border border-slate-700 rounded-2xl p-5"><p class="text-slate-400 text-sm">My Meetings</p><p id="meetingCount" class="text-3xl font-bold mt-2">0</p><p class="text-slate-400 text-xs mt-1">Saved meeting sessions</p></div>
       <div class="bg-slate-800/90 border border-slate-700 rounded-2xl p-5"><p class="text-slate-400 text-sm">Quick Start</p><p class="font-semibold mt-2">Camera + Microphone</p><button onclick="dashboardStartMeeting()" class="mt-3 bg-green-600 px-4 py-2 rounded-lg text-sm">Open Meeting Workspace</button></div>
+    </div>
+    <div class="grid md:grid-cols-3 gap-4 mb-6">
+      <section class="md:col-span-1 bg-slate-800/90 border border-emerald-500/30 rounded-2xl p-5">
+        <p class="text-emerald-300 text-sm font-semibold">CLASSROOM TOOLS</p>
+        <h2 class="text-xl font-bold mt-2">Student Attendance</h2>
+        <p class="text-slate-400 text-sm mt-2">View students who joined your active meeting and check their join time.</p>
+        <button onclick="showAttendance()" class="mt-4 w-full bg-emerald-600 hover:bg-emerald-700 px-4 py-3 rounded-xl font-semibold">Open Student Attendance</button>
+      </section>
     </div>
     <div class="grid lg:grid-cols-2 gap-6">
       <section class="bg-slate-800/90 border border-slate-700 rounded-2xl p-5">
